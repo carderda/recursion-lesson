@@ -16,6 +16,28 @@ async function press(page: Page, info: TestInfo, name: string | RegExp) {
 const mockClaude = (page: Page, on = true) =>
   page.route('**/api/feedback', (r) => (on ? r.fulfill({ json: { message: 'You’ve got all three parts: the repeated work, the saved answers, and the fewer calls that follow.', by: 'claude' } }) : r.abort()))
 
+const RULE = 'if i already did n, hand that back\notherwise add the two before it\nput it in the cache\ngive it back'
+/** Stands in for Claude: these lines only. The real one is tried by scripts/try-rules.mjs. */
+const LABELS: Record<string, string[]> = {
+  'if i already did n, hand that back': ['check'],
+  'otherwise add the two before it': ['work'],
+  'put it in the cache': ['save'],
+  'give it back': ['return'],
+  'do the cache thing': ['unclear'],
+}
+const mockRule = (page: Page, on = true) =>
+  page.route('**/api/rule', (r) => {
+    if (!on) return r.abort()
+    const lines = (r.request().postDataJSON() as { text: string }).text.split('\n')
+    return r.fulfill({ json: { lines: lines.map((text, i) => ({ line: i + 1, text, does: LABELS[text] })) } })
+  })
+async function toBlocks(page: Page, info: TestInfo) {
+  await page.getByRole('textbox').fill('anything')
+  await press(page, info, 'Run my rule')
+  await expect(page.getByText('Claude can’t read it right now.')).toBeVisible()
+  await press(page, info, 'Use blocks instead')
+}
+
 async function step1(page: Page, info: TestInfo) {
   await shot(page, info, '1a-predict')
   await press(page, info, '5')
@@ -88,30 +110,33 @@ async function step5to7(page: Page, info: TestInfo, claude: boolean) {
   await shot(page, info, '7b-end')
 }
 
-test('[RL-M5-04] [RL-M5-02] [RL-M1-01] [RL-M1-03] plain-English path, start to finish', async ({ page }, info) => {
+test('[RL-M5-04] [RL-M5-02] [RL-M1-01] [RL-M1-03] [RL-M3-05] own-words path, start to finish', async ({ page }, info) => {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   await mockClaude(page)
+  await mockRule(page)
   await page.goto('/')
   await step1(page, info)
   await step2(page, info, false)
-  // [RL-M3-02] flipping the view keeps the order
-  await shot(page, info, '3a-blocks')
-  await place(page, info, [PLAIN[1]!, PLAIN[0]!, PLAIN[2]!, PLAIN[3]!])
-  await press(page, info, 'Check the order')
-  await expect(page.getByText('By then the work is already done.')).toBeVisible()
-  await shot(page, info, '3b-wrong')
-  await press(page, info, PLAIN[0]!)
-  await press(page, info, PLAIN[1]!)
-  await press(page, info, 'Python')
-  await expect(page.locator('[data-slot="0"]')).toContainText('if n in cache')
-  await shot(page, info, '3c-python')
-  await press(page, info, 'Plain English')
-  await expect(page.locator('[data-slot="0"]')).toContainText(PLAIN[0]!)
-  await btn(page, 'Check the order').dblclick() // a double click doesn't skip past the result
-  await expect(page.getByText('That’s the cache rule.')).toBeVisible()
+  // [RL-M3-05] the rule runs as written: a missing step stays missing
+  await shot(page, info, '3-rule-empty')
+  const rule = page.getByRole('textbox')
+  const lines = RULE.split('\n')
+  await rule.fill(['do the cache thing', ...lines.slice(1)].join('\n'))
+  await press(page, info, 'Run my rule')
+  await expect(page.getByText('Line 1 isn’t clear yet.')).toBeVisible()
+  await shot(page, info, '3-rule-unclear')
+  await rule.fill([lines[0], lines[1], lines[3]].join('\n'))
+  await press(page, info, 'Run my rule')
+  await expect(page.getByText('nothing ever gets put there. fib(5) still takes 15 calls.')).toBeVisible()
+  await shot(page, info, '3-rule-wrong')
+  await rule.fill(RULE)
+  await btn(page, 'Run my rule').dblclick()
+  await expect(page.getByText('Your rule works: fib(5) takes 9 calls instead of 15.')).toBeVisible()
   await page.waitForTimeout(600)
+  await shot(page, info, '3-rule-works')
   await press(page, info, 'Write it in Python')
+  await expect(page.getByLabel('Your rule')).toContainText('otherwise add the two before it')
   // [RL-M3-04] code with no cache can't pass
   const box = page.getByRole('textbox')
   await shot(page, info, '4a-empty')
@@ -134,9 +159,11 @@ test('[RL-M5-04] [RL-M5-02] [RL-M1-01] [RL-M1-03] plain-English path, start to f
 
 test('[RL-M5-04] [RL-M5-02] [RL-M3-04] Python-blocks path, with the feedback function down', async ({ page }, info) => {
   await mockClaude(page, false)
+  await mockRule(page, false)
   await page.goto('/')
   await step1(page, info)
   await step2(page, info, true)
+  await toBlocks(page, info)
   await press(page, info, 'Python')
   await place(page, info, CODE.split('\n'))
   await press(page, info, 'Check the order')
@@ -145,6 +172,30 @@ test('[RL-M5-04] [RL-M5-02] [RL-M3-04] Python-blocks path, with the feedback fun
   await shot(page, info, '4d-blocks-run')
   await press(page, info, 'Replay your run')
   await step5to7(page, info, false)
+})
+
+test('[RL-M3-01] [RL-M3-02] the backup blocks, in plain English', async ({ page }, info) => {
+  await mockRule(page, false)
+  await page.goto('/#step=3')
+  await toBlocks(page, info)
+  // [RL-M3-02] flipping the view keeps the order
+  await shot(page, info, '3a-blocks')
+  await place(page, info, [PLAIN[1]!, PLAIN[0]!, PLAIN[2]!, PLAIN[3]!])
+  await press(page, info, 'Check the order')
+  await expect(page.getByText('By then the work is already done.')).toBeVisible()
+  await shot(page, info, '3b-wrong')
+  await press(page, info, PLAIN[0]!)
+  await press(page, info, PLAIN[1]!)
+  await press(page, info, 'Python')
+  await expect(page.locator('[data-slot="0"]')).toContainText('if n in cache')
+  await shot(page, info, '3c-python')
+  await press(page, info, 'Plain English')
+  await expect(page.locator('[data-slot="0"]')).toContainText(PLAIN[0]!)
+  await btn(page, 'Check the order').dblclick() // a double click doesn't skip past the result
+  await expect(page.getByText('That’s the cache rule.')).toBeVisible()
+  await page.waitForTimeout(600)
+  await press(page, info, 'Write it in Python')
+  await expect(page.getByLabel('Your rule')).toContainText(PLAIN[1]!)
 })
 
 test('[RL-M5-04] [RL-M2-02] stuck on every question, all the hints', async ({ page }, info) => {
@@ -160,8 +211,9 @@ test('[RL-M5-04] [RL-M2-02] stuck on every question, all the hints', async ({ pa
     await press(page, info, 'Next hint')
     await expect(page.getByText('Hint 3 of 3')).toBeVisible()
     await shot(page, info, `hint3-step${step}`)
+    if (step === 3) await expect(btn(page, 'Use blocks instead')).toBeVisible()
     if (step === 4) {
-      await press(page, info, 'Show my blocks in Python')
+      await press(page, info, 'Show my rule in Python')
       await expect(page.getByLabel('Your rule')).toContainText('cache[n] = answer')
     }
   }
@@ -190,7 +242,9 @@ test('[RL-M3-03] when Python can’t load, the learner can still carry on', asyn
 
 test('[RL-M3-01] blocks can be dragged with a mouse, and placed with the keyboard', async ({ page }, info) => {
   test.skip(info.project.name === 'phone', 'phones tap')
+  await mockRule(page, false)
   await page.goto('/#step=3')
+  await toBlocks(page, info)
   const b = (await btn(page, PLAIN[0]!).boundingBox())!
   const s = (await page.locator('[data-slot="0"]').boundingBox())!
   await page.mouse.move(b.x + 20, b.y + 20)

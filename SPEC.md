@@ -93,6 +93,11 @@ Accounts, saving progress, a second lesson, backtracking or other DP content, a 
 - Acceptance: headless, both paths: reaches step 5 with a passing trace; the pseudocode path cannot pass with no-cache code.
 - mode: AFK, blocked-by: RL-M3-02, RL-M3-03, parallel-safe: no.
 
+**RL-M3-05** Step 3: write the rule in your own words
+- The learner writes the cache rule as free pseudocode, in any form. One Claude call labels what each line does (checks the cache, works it out, saves, returns, looks only, no step, unclear). Claude never adds, reorders or corrects a step. The page shows how each line was read; code then runs those steps as written, mistakes included, and picks a pre-written message. Unclear lines are asked about, never skipped. The blocks from RL-M3-01 are the way on when Claude can't be reached, or after hint 3. In step 4 the learner sees their own lines.
+- Acceptance: unit: every order of steps does here what it does in real Python; a bad reply from Claude is never patched up. Headless at both widths: a wrong rule gets its message, the same rule fixed reaches step 4 with their own words; with the function down, the blocks still reach step 4. Live: `scripts/try-rules.mjs` on the sample rules, no wrong rule passes.
+- mode: HITL (wording), critical: yes, blocked-by: RL-M3-01, RL-M3-04, parallel-safe: no.
+
 ## M4 Replay
 **RL-M4-01** Replay graph
 - Time and space in ONE plot: thick grey for no cache, thin black for their run, scrub bar, Play/Pause, drag or tap on the graph, keyboard scrub, matching tree node lights as the point is drawn, value labels as in the prototype, an aria-label per call.
@@ -168,3 +173,6 @@ CHANGE 2026-12-16: RL-M3-03 two more failure messages: the work was saved by som
 CHANGE 2026-12-16: RL-M3-03 Pyodide is served from our own site, at the version in package-lock.json. If it still can't load, the learner can try again or carry on with the lesson's own run.
 CHANGE 2026-12-16: RL-M5-01 Claude answers yes or no for each of the three ideas; the sentences the learner reads are pre-written and picked by code.
 CHANGE 2026-12-16: RL-M3-04 after hint 3, the learner can show their own blocks in Python while they write (the toggle from RL-M3-02). They still type the code themselves.
+CHANGE 2026-12-16: RL-M3-05 added. Step 3 is now free-form pseudocode instead of ordering blocks: four blocks are easy to get by trial and error. (Carson)
+CHANGE 2026-12-16: RL-M3-01, RL-M3-02 the blocks and their toggle stay as the backup for step 3.
+CHANGE 2026-12-16: RL-M5-01 Claude is now called in two places, step 3 and step 7. It labels what the learner wrote; code still decides what's right and writes every message.

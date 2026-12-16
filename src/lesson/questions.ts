@@ -81,6 +81,14 @@ export function seenQuestion(): Question & { repeat: Call; first: Call; after: s
   }
 }
 
+const { first: early, repeat: late } = seenQuestion()
+export const ruleHints: Hints = {
+  ask: 'When fib(3) is called the second time, what would you like it to do? What must the first fib(3) have done for that to work?',
+  light: { text: `These two calls want the same answer. What could call ${early.time} leave behind for call ${late.time}?`, lit: { calls: [early.path, late.path] } },
+  example: 'Think of a phone number you need. You look in your contacts. It isn’t there, so you ask a friend, add it to your contacts, and then call.',
+  answer: ['fib(n)', 'the cache', 'return', 'answer'],
+}
+
 export const orderHints: Hints = {
   ask: 'Read your blocks top to bottom. If the answer was saved earlier, what should happen first? And what has to be done before fib returns?',
   light: { text: 'Start with this slot. Which block could save you from doing the rest?', lit: { slot: 0 } },
@@ -89,7 +97,7 @@ export const orderHints: Hints = {
 }
 
 export const writeHints: Hints = {
-  ask: 'Take your blocks one at a time. Which ones read from the cache, and which one writes to it?',
+  ask: 'Take your rule one step at a time. Which steps read from the cache, and which one writes to it?',
   light: { text: 'The cache is a dictionary. “n in cache” asks if n is there, and cache[n] reads or sets its answer.', lit: { cache: true } },
   example: 'Here’s the same rule for a different job, the length of a word:',
   exampleCode: 'if word in cache: return cache[word]\nsize = len(word)\ncache[word] = size\nreturn size',

@@ -1,27 +1,33 @@
 # Why does fib repeat itself?
 
-A short interactive lesson about recursion. `fib(5)` makes 15 calls, and many of them work out something that was already worked out. You find the repeats, build a rule that saves each answer, run it as real Python, and watch the two runs side by side.
+A short interactive lesson about recursion. `fib(5)` makes 15 calls, and many of them work out something that was already worked out. You find the repeats, write a rule in your own words that saves each answer, turn it into real Python, and watch the two runs side by side.
 
 **Try it:** https://compsci-recursion-lesson.netlify.app (5 to 10 minutes, no login, works on a phone)
 
 It's for someone who can already write loops and ifs in Python.
 
-| Find a repeated call | Build the rule | Compare the runs |
+| Find a repeated call | Write the rule your way | Compare the runs |
 |---|---|---|
-| ![The call tree for fib(5), with the two fib(3) calls labelled](docs/repeat.png) | ![Four blocks to put in order](docs/blocks.png) | ![Time and space for both runs on one graph](docs/replay.png) |
+| ![The call tree for fib(5), with the two fib(3) calls labelled](docs/repeat.png) | ![A rule written in plain words, with how each line was read and what went wrong](docs/rule.png) | ![Time and space for both runs on one graph](docs/replay.png) |
 
 ## How it works
 
 - **The tree and the numbers** come from running `fib` and recording every call. None of the counts on screen are typed in.
-- **The blocks** are checked by reading them top to bottom, the way Python would. A test runs all 24 orders as real Python and confirms that only one works.
+- **Your rule** can be written in any words. Claude says what each line does, and then code runs those steps exactly as you wrote them, mistakes included. A test checks that every possible order of steps behaves here as it does in real Python.
+- **The blocks** are a backup for when Claude can't be reached or you're still stuck after the last hint. You put four steps in order instead.
 - **Your Python** runs in your browser, using [Pyodide](https://pyodide.org). It runs apart from the page and is stopped after 2 seconds, so an endless loop can't freeze anything.
 - **The hints** are written in advance: first a question, then something lights up, then a smaller example. They never give the answer.
 
 ## What Claude does
 
-Only the last step uses AI. You explain in your own words why the cache saves work, and Claude says which of three ideas are in your sentence: repeated work, saved answers, fewer calls. The reply you read is pre-written and picked from that.
+Claude reads what you write in two places. It never decides whether you're right.
 
-Claude doesn't mark anything else, write questions, or write hints. If it can't be reached in 8 seconds, a simple word check answers instead, and you can always finish without it. The site doesn't store your sentence.
+- **Step 3, your rule:** Claude labels each line: checks the cache, works out the answer, saves it, returns it, or isn't clear. It's told to keep mistakes and never add a step. You see how each line was read, and can reword it.
+- **Step 7, in your own words:** Claude says which of three ideas are in your sentence: repeated work, saved answers, fewer calls.
+
+Every message you read is pre-written and picked by code. Claude doesn't write questions, hints or feedback. If it can't be reached in 8 seconds, step 3 offers the blocks and step 7 uses a simple word check. The site doesn't store what you write.
+
+Claude can still misread a line. `node scripts/try-rules.mjs <site url>` tries 26 sample rules, most of them wrong on purpose, and reports any wrong rule that gets through.
 
 ## Limits
 
@@ -34,11 +40,11 @@ Claude doesn't mark anything else, write questions, or write hints. If it can't 
 
 ```bash
 npm install
-npm run dev      # the lesson, without the Claude step (the word check answers)
+npm run dev      # the lesson, without Claude (you get the blocks and the word check)
 npm test         # unit tests
 npm run build && npx playwright install chromium && npm run e2e   # plays the whole lesson, desktop and phone
 ```
 
-The Claude step needs `ANTHROPIC_API_KEY` set in Netlify. It is one function, [netlify/functions/feedback.ts](netlify/functions/feedback.ts).
+Claude needs `ANTHROPIC_API_KEY` set in Netlify. There are two small functions: [rule.ts](netlify/functions/rule.ts) for step 3 and [feedback.ts](netlify/functions/feedback.ts) for step 7.
 
 [SPEC.md](SPEC.md) is what was planned, and [CONTEXT.md](CONTEXT.md) is the list of words the lesson uses.

@@ -30,7 +30,7 @@ export function Step3Blocks({ next }: StepProps) {
   }
   const finish = () => {
     const order = slots as BlockId[]
-    next({ order, view, code: view === 'python' ? toPython(order) : '', run: null })
+    next({ order, words: undefined, view, code: view === 'python' ? toPython(order) : '', run: null })
   }
 
   return (

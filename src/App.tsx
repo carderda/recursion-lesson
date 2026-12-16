@@ -5,14 +5,14 @@ import { toPython, type BlockId } from './python/blocks'
 import { PythonRunner } from './python/runner'
 import { Step1Count } from './steps/Step1Count'
 import { Step2Seen } from './steps/Step2Seen'
-import { Step3Blocks } from './steps/Step3Blocks'
+import { Step3Rule } from './steps/Step3Rule'
 import { Step4Python } from './steps/Step4Python'
 import { Step5Replay } from './steps/Step5Replay'
 import { Step6Space } from './steps/Step6Space'
 import { Step7Words } from './steps/Step7Words'
 import type { Work } from './steps/types'
 
-const SCREENS = [Step1Count, Step2Seen, Step3Blocks, Step4Python, Step5Replay, Step6Space, Step7Words]
+const SCREENS = [Step1Count, Step2Seen, Step3Rule, Step4Python, Step5Replay, Step6Space, Step7Words]
 const ORDER: BlockId[] = ['check', 'work', 'save', 'return']
 /** What a learner would have by now, for tests that jump straight to a step. */
 const jumped = (): Work => ({ order: ORDER, view: 'plain', code: stepFromHash(location.hash) > 4 ? toPython(ORDER) : '', run: null })

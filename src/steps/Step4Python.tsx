@@ -61,13 +61,13 @@ export function Step4Python({ work, python, next }: StepProps) {
           {writing && (
             <div>
               <ol className={`rule ${ruleView}`} aria-label="Your rule">
-                {work.order.map((b) => (
-                  <li key={b}>{BLOCKS[b][ruleView]}</li>
+                {(ruleView === 'plain' && work.words ? work.words : work.order.map((b) => BLOCKS[b][ruleView])).map((l, i) => (
+                  <li key={i}>{l}</li>
                 ))}
               </ol>
               {hints.level === 3 && !passed && (
                 <button type="button" className="link" onClick={() => setRuleView(ruleView === 'plain' ? 'python' : 'plain')}>
-                  {ruleView === 'plain' ? 'Show my blocks in Python' : 'Show my blocks in plain English'}
+                  {ruleView === 'plain' ? 'Show my rule in Python' : 'Show my rule in plain English'}
                 </button>
               )}
             </div>
