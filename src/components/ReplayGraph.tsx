@@ -24,7 +24,7 @@ export function ReplayGraph({ without, mine, replay, unit, note, children }: Pro
   const last = without.length
   const W = Math.max(300, size.w)
   const small = W < 700
-  const left = small ? 62 : 132
+  const left = small ? 76 : 132
   const top = 16
   const base = top + last * unit
   const gx = (t: number) => left + ((t - 1) / (last - 1)) * (W - left - RIGHT)
@@ -57,7 +57,7 @@ export function ReplayGraph({ without, mine, replay, unit, note, children }: Pro
         </span>
         <span>
           <b />
-          with your cache
+          with cache
         </span>
         {note && <div className="note">{note}</div>}
       </div>

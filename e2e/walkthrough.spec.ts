@@ -88,7 +88,7 @@ async function step5to7(page: Page, info: TestInfo, claude: boolean) {
   await shot(page, info, '7b-end')
 }
 
-test('[RL-M5-04] [RL-M1-01] [RL-M1-03] plain-English path, start to finish', async ({ page }, info) => {
+test('[RL-M5-04] [RL-M5-02] [RL-M1-01] [RL-M1-03] plain-English path, start to finish', async ({ page }, info) => {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   await mockClaude(page)
@@ -108,7 +108,9 @@ test('[RL-M5-04] [RL-M1-01] [RL-M1-03] plain-English path, start to finish', asy
   await shot(page, info, '3c-python')
   await press(page, info, 'Plain English')
   await expect(page.locator('[data-slot="0"]')).toContainText(PLAIN[0]!)
-  await press(page, info, 'Check the order')
+  await btn(page, 'Check the order').dblclick() // a double click doesn't skip past the result
+  await expect(page.getByText('That’s the cache rule.')).toBeVisible()
+  await page.waitForTimeout(600)
   await press(page, info, 'Write it in Python')
   // [RL-M3-04] code with no cache can't pass
   const box = page.getByRole('textbox')
@@ -130,7 +132,7 @@ test('[RL-M5-04] [RL-M1-01] [RL-M1-03] plain-English path, start to finish', asy
   expect(errors).toEqual([])
 })
 
-test('[RL-M5-04] [RL-M3-04] Python-blocks path, with the feedback function down', async ({ page }, info) => {
+test('[RL-M5-04] [RL-M5-02] [RL-M3-04] Python-blocks path, with the feedback function down', async ({ page }, info) => {
   await mockClaude(page, false)
   await page.goto('/')
   await step1(page, info)
@@ -158,6 +160,10 @@ test('[RL-M5-04] [RL-M2-02] stuck on every question, all the hints', async ({ pa
     await press(page, info, 'Next hint')
     await expect(page.getByText('Hint 3 of 3')).toBeVisible()
     await shot(page, info, `hint3-step${step}`)
+    if (step === 4) {
+      await press(page, info, 'Show my blocks in Python')
+      await expect(page.getByLabel('Your rule')).toContainText('cache[n] = answer')
+    }
   }
 })
 
@@ -165,6 +171,7 @@ test('[RL-M3-03] an endless loop is stopped and the page keeps working', async (
   await page.goto('/#step=4')
   await page.getByRole('textbox').fill('while True: pass')
   await press(page, info, 'Run')
+  await expect(page.getByRole('textbox')).not.toBeEditable()
   await expect(page.getByText('still running after 2 seconds')).toBeVisible({ timeout: 40_000 })
   await page.getByRole('textbox').fill(CODE)
   await press(page, info, 'Run')
@@ -178,7 +185,7 @@ test('[RL-M3-03] when Python can’t load, the learner can still carry on', asyn
   await press(page, info, 'Run')
   await expect(page.getByText('Python didn’t load.')).toBeVisible()
   await press(page, info, 'Carry on with the lesson’s own run')
-  await expect(btn(page, 'Play both runs')).toBeVisible()
+  await expect(page.getByText('The lesson’s run, next to no cache.')).toBeVisible()
 })
 
 test('[RL-M3-01] blocks can be dragged with a mouse, and placed with the keyboard', async ({ page }, info) => {

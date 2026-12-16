@@ -97,7 +97,7 @@ export function Blocks({ slots, view, litSlot, locked, onChange }: Props) {
     <div ref={root} className={`blocks ${view}`}>
       <div className="tray" aria-label="Blocks to place" role="group">
         {tray.map(block)}
-        {!tray.length && <p className="quiet">All four are placed. You can still swap them.</p>}
+        {!tray.length && !locked && <p className="quiet">All four are placed. You can still swap them.</p>}
       </div>
       <ol className="slots">
         {slots.map((id, i) => (

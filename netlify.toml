@@ -5,8 +5,3 @@
 
 [build.environment]
   NODE_VERSION = "24"
-
-[[headers]]
-  for = "/pyodide/*"
-  [headers.values]
-    Cache-Control = "public, max-age=604800"

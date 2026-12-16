@@ -66,6 +66,9 @@ describe('[RL-M5-01] word check', () => {
     ['it saves the answer', false, true, false],
     ['it saves time', false, false, false],
     ['bananas', false, false, false],
+    ['fib keeps doing the same work again', true, false, false],
+    ['it keeps calling fib over and over', true, false, false],
+    ['it keeps the answers', false, true, false],
     ['without a cache it works out the same thing again', true, false, false],
     ['so you dont calculate fib(3) twice', true, false, true],
   ])('[RL-M5-01] %s', (text, repeated, saved, fewer) => expect(wordCheck(text)).toEqual({ repeated, saved, fewer }))

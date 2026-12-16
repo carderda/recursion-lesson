@@ -1,5 +1,5 @@
 // spec: RL-M3-01, RL-M3-02
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Blocks, EMPTY, type Slots } from '../components/Blocks'
 import { CodeStrip } from '../components/CodeStrip'
 import { HintLadder } from '../components/HintLadder'
@@ -16,6 +16,11 @@ export function Step3Blocks({ next }: StepProps) {
   const [message, setMessage] = useState('')
   const [done, setDone] = useState(false)
   const full = slots.every(Boolean)
+  const said = useRef<HTMLParagraphElement>(null)
+  // On a phone the message can land below the screen.
+  useEffect(() => {
+    if (message) said.current?.scrollIntoView({ block: 'nearest' })
+  }, [message])
 
   const check = () => {
     const problem = checkOrder(slots as BlockId[])
@@ -54,7 +59,7 @@ export function Step3Blocks({ next }: StepProps) {
         />
         {done ? (
           <div className="acts">
-            <button type="button" className="go" onClick={finish}>
+            <button type="button" className="go" onClick={(e) => e.detail < 2 && finish()}>
               {view === 'python' ? 'Run it' : 'Write it in Python'}
             </button>
           </div>
@@ -64,7 +69,7 @@ export function Step3Blocks({ next }: StepProps) {
               <button type="button" className="go" disabled={!full} onClick={check}>
                 Check the order
               </button>
-              <p className="say beside" role="status">
+              <p ref={said} className="say beside" role="status">
                 {message || (full ? '' : 'Drag a block into a slot, or tap the block and then the slot.')}
               </p>
             </div>

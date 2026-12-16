@@ -25,10 +25,12 @@ export interface Passed {
   pass: true
   five: Call[]
   six: Call[]
+  /** True when Python couldn't load and the lesson's own run stands in for the learner's. */
+  byLesson?: boolean
 }
 export interface Failed {
   pass: false
-  kind: 'wrong' | 'too-many' | 'no-recursion' | 'error' | 'timeout' | 'not-loaded'
+  kind: 'wrong' | 'too-many' | 'shortcut' | 'cache-empty' | 'error' | 'timeout' | 'not-loaded'
   message: string
   /** Python's own words, shown small under the message. */
   detail?: string
@@ -55,19 +57,35 @@ export function judge(report: PythonReport): Outcome {
         : `fib(${run.n}) gave ${run.shown}, and it should be ${right}. Check what gets saved and what gets returned.`
     return { pass: false, kind: 'wrong', message }
   }
-  const without = runFib(5, false).length
-  const best = runFib(5, true).length
-  if (five.count === 1) return { pass: false, kind: 'no-recursion', message: `That gives the right answer without calling fib again. For this lesson, keep fib(n-1) + fib(n-2) and add the cache around it.` }
-  if (five.count > best)
-    return {
-      pass: false,
-      kind: 'too-many',
-      message:
-        five.count >= without
-          ? `Right answer, but it took ${five.count} calls, as many as with no cache. Is the cache checked before the work, and filled after it?`
-          : `Right answer in ${five.count} calls, but ${best} is enough. Some answers are still worked out twice.`,
-    }
+  for (const run of [five, six]) {
+    const problem = cacheProblem(run)
+    if (problem) return { pass: false, ...problem }
+  }
   return { pass: true, five: fromPython(five.calls), six: fromPython(six.calls) }
+}
+
+/** The answer is right. Was it the cache that saved the work? */
+function cacheProblem({ n, count, calls }: PythonRun): Pick<Failed, 'kind' | 'message'> | null {
+  const without = runFib(n, false).length
+  const best = runFib(n, true).length
+  const filled = calls.some(([, , saved]) => saved > 0)
+  if (count > best) {
+    const message = filled
+      ? `Right answer, but fib(${n}) took ${count} calls, and ${best} is enough. The cache gets filled, but some answers are still worked out twice.`
+      : `Right answer, but fib(${n}) took ${count} calls${count >= without ? ', as many as with no cache' : ''}. Is the cache checked before the work, and filled after it?`
+    return { kind: 'too-many', message }
+  }
+  // Every fib(2) and up has to be worked out from smaller calls the first time. Otherwise something other than the cache saved the work.
+  const first = new Map<number, number>()
+  calls.forEach(([m], i) => first.has(m) || first.set(m, i))
+  const given = [...first].filter(([m, i]) => m >= 2 && !calls.some(([, , , parent]) => parent === i)).map(([m]) => m)
+  if (given.length)
+    return {
+      kind: 'shortcut',
+      message: `Right answer, but fib(${Math.min(...given)}) never called fib again, so the cache isn’t what saved the work. Keep fib(n-1) + fib(n-2), and let the cache do the saving.`,
+    }
+  if (!filled) return { kind: 'cache-empty', message: 'Right answer, but the cache stayed empty. Save each answer in cache[n].' }
+  return null
 }
 
 function explainError(e: { type: string; message: string; line: number | null }): Failed {
@@ -84,5 +102,5 @@ function explainError(e: { type: string; message: string; line: number | null })
     RecursionError: 'fib kept calling itself without getting smaller.',
   }
   const text = at + (say[e.type] ?? 'Python stopped here.')
-  return { pass: false, kind: 'error', line: e.line ?? undefined, message: text[0]!.toUpperCase() + text.slice(1), detail: `${e.type}: ${e.message}` }
+  return { pass: false, kind: 'error', line: e.line ?? undefined, message: text[0]!.toUpperCase() + text.slice(1), detail: `${e.type}: ${e.message.replace(/ on line \d+/, '')}` }
 }

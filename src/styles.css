@@ -102,6 +102,9 @@ button.go:disabled { background: #fff !important; color: var(--muted); border: 2
 .lines pre .bad { background: var(--ink); color: #fff; font-weight: 700; }
 .lines textarea { margin-left: 4ch; font: 400 13px/22px var(--mono); border: 0; padding: 0; resize: none; background: var(--ground); color: var(--ink); overflow-x: auto; border-radius: 0; }
 .lines textarea:read-only { background: none; }
+.lines textarea:focus-visible { outline: none; }
+.editor:has(textarea:focus-visible) { box-shadow: 0 0 0 2px var(--ink); }
+.rule.python { font: 400 13px/1.6 var(--mono); }
 .words { width: 100%; margin-top: 10px; font: 400 18px/1.4 var(--serif); border: 2px solid var(--ink); border-radius: 0; padding: 8px 12px; resize: vertical; background: #fff; color: var(--ink); }
 ::placeholder { color: var(--muted); opacity: 1; }
 
@@ -135,10 +138,9 @@ button.go:disabled { background: #fff !important; color: var(--muted); border: 2
   .card, .compact .card { position: static; width: auto; margin: 8px 5px 0 0; padding: 12px 14px; }
   .blocks, .write { grid-template-columns: 1fr; }
   .plain .block { font-size: 16px; }
-  .ctl { flex-wrap: wrap; }
-  .ctl button { width: 66px; padding: 0; }
-  .ctl input { order: -1; margin-left: auto; }
+  .ctl button { width: 60px; padding: 0; }
   .note { margin-left: 0; }
+  .say { scroll-margin-bottom: 60px; }
   /* 16px stops iPhones zooming in on the editor; the narrow gutter keeps a whole line in view. */
   .lines textarea { font-size: 16px; margin-left: 0; }
   .lines { grid-template-columns: 35px 1fr; }

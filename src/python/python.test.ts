@@ -67,7 +67,21 @@ describe('[RL-M3-03] running the learner’s code', () => {
     expect(run('return 5')).toMatchObject({ kind: 'wrong', message: expect.stringContaining('fib(6)') })
   })
   it('[RL-M3-03] a loop with no recursion is asked to keep the recursion', () => {
-    expect(run('a, b = 0, 1\nfor _ in range(n): a, b = b, a + b\nreturn a')).toMatchObject({ kind: 'no-recursion' })
+    expect(run('a, b = 0, 1\nfor _ in range(n): a, b = b, a + b\nreturn a')).toMatchObject({ kind: 'shortcut' })
+  })
+  it('[RL-M3-03] [RL-M4-02] extra base cases don’t pass as a cache, with or without one', () => {
+    expect(run('if n == 2: return 1\nreturn fib(n-1) + fib(n-2)').pass).toBe(false)
+    expect(run('if n == 2: return 1\nif n == 3: return 2\nreturn fib(n-1) + fib(n-2)')).toMatchObject({ kind: 'shortcut' })
+    expect(run('if n == 2: return 1\n' + good)).toMatchObject({ kind: 'shortcut', message: expect.stringContaining('fib(2)') })
+  })
+  it('[RL-M3-03] an unused cache, and a cache that still repeats work, are both explained', () => {
+    expect(run('global other\ntry: other\nexcept NameError: other = {}\nif n in other: return other[n]\nother[n] = fib(n-1) + fib(n-2)\nreturn other[n]')).toMatchObject({ kind: 'cache-empty' })
+    expect(run('cache[n] = fib(n-1) + fib(n-2)\nreturn cache[n]')).toMatchObject({ kind: 'too-many', message: expect.stringContaining('gets filled') })
+  })
+  it('[RL-M3-03] Python’s own words never mention hidden line numbers', () => {
+    const r = run('if n in cache:\nreturn cache[n]')
+    expect(r).toMatchObject({ kind: 'error', line: 2 })
+    expect(!r.pass && r.detail).not.toMatch(/line \d/)
   })
   it('[RL-M4-02] a different working solution keeps its own call count', () => {
     const r = run('if n in cache: return cache[n]\na = fib(n-1)\nb = cache[n-2] if n-2 in cache else fib(n-2)\ncache[n] = a + b\nreturn cache[n]')

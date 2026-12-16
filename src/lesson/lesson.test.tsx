@@ -81,6 +81,7 @@ describe('[RL-M5-03] puzzle checks', () => {
     const results = new Set([5, 6].flatMap((n) => [runFib(n, false).length, runFib(n, true).length]))
     for (const [file, source] of Object.entries(files)) {
       const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '').replace(/unit=\{\d+\}/g, '')
+      expect(/(?:peak\w*|space|calls?|took)(?: at)? \d/i.exec(code)?.[0], file).toBeUndefined()
       for (const r of results) expect(new RegExp(`\\b${r}\\b`).test(code), `${r} in ${file}`).toBe(false)
     }
   })
@@ -93,7 +94,7 @@ describe('[RL-M5-03] puzzle checks', () => {
 
 describe('[RL-M4-02] [RL-M4-03] lines built from runs', () => {
   it('[RL-M4-02] standard run', () => {
-    expect(closingLine(runFib(5, false), runFib(5, true))).toEqual({ time: '15 calls without a cache, 9 with it.', space: 'Space peaked at 5 both times. The cache saves time here, not space.' })
+    expect(closingLine(runFib(5, false), runFib(5, true))).toEqual({ time: '15 calls without a cache, 9 with it.', space: 'Space peaked at 5 both times.' })
   })
   it('[RL-M4-02] a different run shows its own numbers', () => {
     const other = fromPython([[5, 1, 0, -1], [4, 2, 4, 0]])

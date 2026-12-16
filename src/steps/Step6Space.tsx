@@ -57,7 +57,7 @@ export function Step6Space({ work, next }: StepProps) {
         unit={8}
         note={
           <>
-            <p role="status">{p === q ? `The same: space peaks at ${p} both times.` : `Space peaks at ${p} without a cache, and ${q} with yours.`}</p>
+            <p role="status">{p === q ? `The same: space peaks at ${p} both times. The cache saves time here, not space.` : `Space peaks at ${p} without a cache, and ${q} with yours.`}</p>
             <button type="button" className="go" onClick={() => next()}>
               Last step
             </button>

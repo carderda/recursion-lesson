@@ -15,7 +15,7 @@ export function CodeStrip({ step, lit, mine }: { step: number; lit?: number; min
       </pre>
       {mine && (
         <details>
-          <summary>Your cache version</summary>
+          <summary>The cache version</summary>
           <pre>{mine}</pre>
         </details>
       )}

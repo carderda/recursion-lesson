@@ -82,7 +82,7 @@ export function seenQuestion(): Question & { repeat: Call; first: Call; after: s
 }
 
 export const orderHints: Hints = {
-  ask: 'Say the answer was saved earlier. What would you want to happen before any other work?',
+  ask: 'Read your blocks top to bottom. If the answer was saved earlier, what should happen first? And what has to be done before fib returns?',
   light: { text: 'Start with this slot. Which block could save you from doing the rest?', lit: { slot: 0 } },
   example: 'Think of a phone number you need. You look in your contacts. It isn’t there, so you ask a friend, add it to your contacts, and then call.',
   answer: ['fib(n)', 'the cache', 'return', 'answer'],

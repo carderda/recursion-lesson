@@ -13,7 +13,7 @@ export function closingLine(without: Call[], mine: Call[]) {
   const [a, b] = [peakSpace(without), peakSpace(mine)]
   return {
     time: `${without.length} calls without a cache, ${mine.length} with it.`,
-    space: a === b ? `Space peaked at ${a} both times. The cache saves time here, not space.` : `Space peaked at ${a} without it, and ${b} with it.`,
+    space: a === b ? `Space peaked at ${a} both times.` : `Space peaked at ${a} without it, and ${b} with it.`,
   }
 }
 
@@ -49,7 +49,7 @@ export function Step5Replay({ work, next }: StepProps) {
             </>
           ) : (
             <>
-              <p className="ask">Your run, next to no cache.</p>
+              <p className="ask">{work.run!.byLesson ? 'The lesson’s run' : 'Your run'}, next to no cache.</p>
               <p className="say">Time is the number of calls so far. Space is open calls (started, not finished) plus saved answers.</p>
               {!replay.playing && (
                 <div className="acts">

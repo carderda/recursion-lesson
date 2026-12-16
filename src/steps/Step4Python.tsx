@@ -5,7 +5,7 @@ import { HintLadder } from '../components/HintLadder'
 import { runFib } from '../engine/trace'
 import { writeHints } from '../lesson/questions'
 import { useHints } from '../lesson/useHints'
-import { BLOCKS } from '../python/blocks'
+import { BLOCKS, toPython, type View } from '../python/blocks'
 import { SKELETON, type Outcome } from '../python/judge'
 import { SmallTree } from './SmallTree'
 import type { StepProps } from './types'
@@ -18,6 +18,7 @@ export function Step4Python({ work, python, next }: StepProps) {
   const [code, setCode] = useState(work.code)
   const [running, setRunning] = useState(false)
   const [outcome, setOutcome] = useState<Outcome | null>(null)
+  const [ruleView, setRuleView] = useState<View>('plain')
   const alive = useRef(true)
   const passed = outcome?.pass ? outcome : null
 
@@ -49,7 +50,7 @@ export function Step4Python({ work, python, next }: StepProps) {
     setCode(box.value)
   }
 
-  const useLessonRun = () => next({ code, run: { pass: true, five: runFib(5, true), six: runFib(6, true) } })
+  const useLessonRun = () => next({ code: toPython(work.order), run: { pass: true, byLesson: true, five: runFib(5, true), six: runFib(6, true) } })
 
   return (
     <>
@@ -58,11 +59,18 @@ export function Step4Python({ work, python, next }: StepProps) {
         <p className="ask">{passed ? `It works: fib(5) is ${without[0]!.value}, in ${passed.five.length} calls.` : writing ? 'Now write your rule as Python.' : 'Your blocks, run as real Python.'}</p>
         <div className={writing ? 'write' : 'write alone'}>
           {writing && (
-            <ol className="rule" aria-label="Your rule">
-              {work.order.map((b) => (
-                <li key={b}>{BLOCKS[b].plain}</li>
-              ))}
-            </ol>
+            <div>
+              <ol className={`rule ${ruleView}`} aria-label="Your rule">
+                {work.order.map((b) => (
+                  <li key={b}>{BLOCKS[b][ruleView]}</li>
+                ))}
+              </ol>
+              {hints.level === 3 && !passed && (
+                <button type="button" className="link" onClick={() => setRuleView(ruleView === 'plain' ? 'python' : 'plain')}>
+                  {ruleView === 'plain' ? 'Show my blocks in Python' : 'Show my blocks in plain English'}
+                </button>
+              )}
+            </div>
           )}
           <div className="editor">
             <pre>
@@ -83,7 +91,7 @@ export function Step4Python({ work, python, next }: StepProps) {
               <textarea
                 value={code}
                 rows={Math.max(5, code.split('\n').length)}
-                readOnly={!writing || !!passed}
+                readOnly={!writing || running || !!passed}
                 aria-label="Your cache lines in Python"
                 placeholder="your lines go here"
                 spellCheck={false}
