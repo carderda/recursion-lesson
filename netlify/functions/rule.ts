@@ -6,13 +6,15 @@ import { ask, logFailure, textFrom, type Create } from '../claude'
 const SYSTEM = `A beginner is writing pseudocode for what a function fib(n) should do, using a dictionary called "cache" that starts empty. Their notes can take any form: prose, shorthand, half-code, bad spelling. n is the number passed in. Another program will run their notes exactly as you label them, so that they can see what their own idea does.
 
 For each numbered line, list what that line says to do, in the order it says it. A line can do several things. Labels:
-- check: if the answer for n is already saved, give that saved answer back. Also use this for "if it isn't saved yet, do the following", since the work is then skipped when the answer is there.
-- look: looks in the cache, or asks whether the answer is there, without saying here what happens if it is.
-- work: works out the answer by calling fib(n-1) and fib(n-2) and adding them, or plainly means to ("otherwise work it out"). When one sum is spread over several lines, label each of those lines work.
+- check: if the answer for n is already saved, give that saved answer back. Only when the line says both parts.
+- look: looks in the cache, or asks whether the answer is there, and this line doesn't say what happens if it is. "if n in cache:" on its own line is look, and "return it" on the next line is return.
+- missing: "if it's not in the cache" or "if I haven't done it yet", as a condition on what comes next. Put it before the other labels for that line. A plain "else" or "otherwise" after a check isn't missing.
+- work: works out the answer by calling fib(n-1) and fib(n-2) and adding them, or plainly means to ("otherwise work it out", "add the two before it"). When one sum is spread over several lines, label each of those lines work.
 - save: puts the answer for n in the cache.
-- return: gives the answer back.
-- nothing: no step for fib to do: a heading, a reason or goal, "else", setting up the empty cache, or the fib(0) and fib(1) cases, which are already handled.
-- unclear: you can't tell what fib should do, or the line says to do something none of the labels above describe. Use this for different arithmetic, for saving or returning the wrong thing, and when only one of fib(n-1) and fib(n-2) is ever called.
+- return: gives the answer back, whether from a variable or from the cache.
+- other: clearly says to do something, but not any of the above. Different arithmetic, saving or returning something that isn't the answer, calling only one of fib(n-1) and fib(n-2), a loop that builds up from the bottom.
+- nothing: no step for fib to do: a heading, a reason or goal, "else" alone, setting up the empty cache, or the fib(0) and fib(1) cases, which are already handled.
+- unclear: you can't tell what fib should do there.
 
 Label what is written, not what should be there. The notes may be wrong, incomplete or in the wrong order, and that matters: never move, add, repair or assume a step, and never hint at one. If a line could be a mistake, label the mistake. Use the other lines only to work out what words like "it" refer to.
 

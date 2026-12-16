@@ -6,13 +6,16 @@ import { HintLadder } from '../components/HintLadder'
 import { runFib } from '../engine/trace'
 import { ruleHints } from '../lesson/questions'
 import { useHints } from '../lesson/useHints'
+import type { BlockId } from '../python/blocks'
 import { readRule } from '../rule/client'
-import { judgeRule, linesOf, MAX_LINES, MAX_RULE, READ_AS, stepsOf, type ReadLine, type Verdict } from '../rule/rule'
+import { judgeRule, linesOf, MAX_LINES, MAX_RULE, READ_AS, type ReadLine, type Verdict } from '../rule/rule'
 import { SmallTree } from './SmallTree'
 import { Step3Blocks } from './Step3Blocks'
 import type { StepProps } from './types'
 
 const without = runFib(5, false).length
+/** Every rule that works comes down to these, so step 4 can show them as Python after the last hint. */
+const ORDER: BlockId[] = ['check', 'work', 'save', 'return']
 
 export function Step3Rule(props: StepProps) {
   const hints = useHints(ruleHints)
@@ -32,6 +35,7 @@ export function Step3Rule(props: StepProps) {
   if (blocks) return <Step3Blocks {...props} />
 
   const run = async () => {
+    if (waiting) return
     setWaiting(true)
     setDown(false)
     const lines = await readRule(text)
@@ -63,7 +67,7 @@ export function Step3Rule(props: StepProps) {
           <div className="reading" role="status">
             {read ? (
               <>
-                <p className="quiet">How Claude read it</p>
+                <p className="quiet">{read.lines.map((l) => l.text).join('\n') === linesOf(text).join('\n') ? 'How Claude read it' : 'How Claude read your last try'}</p>
                 <ol>
                   {read.lines.map((l, i) => (
                     <li key={i} className={l.does.includes('unclear') ? 'unclear' : ''}>
@@ -80,21 +84,21 @@ export function Step3Rule(props: StepProps) {
         </div>
         <div className="acts">
           {passed ? (
-            <button type="button" className="go" onClick={(e) => e.detail < 2 && props.next({ order: stepsOf(read!.lines), words: read!.lines.map((l) => l.text), view: 'plain', code: '', run: null })}>
+            <button type="button" className="go" onClick={(e) => e.detail < 2 && props.next({ order: ORDER, words: read!.lines.map((l) => l.text), view: 'plain', code: '', run: null })}>
               Write it in Python
             </button>
           ) : (
-            <button type="button" className="go" disabled={waiting || tooLong || !text.trim()} onClick={run}>
+            <button type="button" className="go" aria-disabled={waiting} disabled={tooLong || !text.trim()} onClick={run}>
               {waiting ? 'Reading…' : 'Run my rule'}
             </button>
           )}
           {!passed && (down || hints.level === 3) && (
-            <button type="button" onClick={() => setBlocks(true)}>
+            <button type="button" onClick={(e) => e.detail < 2 && setBlocks(true)}>
               Use blocks instead
             </button>
           )}
           <div ref={said} className="say beside" role="status">
-            {tooLong ? `Try to keep it to ${MAX_LINES} lines.` : down ? 'Claude can’t read it right now. Try again in a minute, or use blocks.' : read && !read.verdict.pass && !waiting ? read.verdict.message : ''}
+            {tooLong ? `Try to keep it to ${MAX_LINES} lines.` : down ? 'Claude can’t read it right now. Try again in a minute, or use blocks.' : read && !read.verdict.pass && !waiting && text.trim() ? read.verdict.message : ''}
           </div>
         </div>
         {!passed && <HintLadder hints={ruleHints} state={hints} />}

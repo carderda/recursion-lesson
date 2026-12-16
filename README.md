@@ -13,7 +13,7 @@ It's for someone who can already write loops and ifs in Python.
 ## How it works
 
 - **The tree and the numbers** come from running `fib` and recording every call. None of the counts on screen are typed in.
-- **Your rule** can be written in any words. Claude says what each line does, and then code runs those steps exactly as you wrote them, mistakes included. A test checks that every possible order of steps behaves here as it does in real Python.
+- **Your rule** can be written in any words. Claude says what each line does, and then code runs those steps in the order you wrote them, mistakes included. A test checks that every possible order of steps behaves here as it does in real Python.
 - **The blocks** are a backup for when Claude can't be reached or you're still stuck after the last hint. You put four steps in order instead.
 - **Your Python** runs in your browser, using [Pyodide](https://pyodide.org). It runs apart from the page and is stopped after 2 seconds, so an endless loop can't freeze anything.
 - **The hints** are written in advance: first a question, then something lights up, then a smaller example. They never give the answer.
@@ -22,12 +22,12 @@ It's for someone who can already write loops and ifs in Python.
 
 Claude reads what you write in two places. It never decides whether you're right.
 
-- **Step 3, your rule:** Claude labels each line: checks the cache, works out the answer, saves it, returns it, or isn't clear. It's told to keep mistakes and never add a step. You see how each line was read, and can reword it.
+- **Step 3, your rule:** Claude labels what each line does, such as "saves the answer", "does something else" or "not clear yet". It's told to keep mistakes and never add a step. You see how each line was read, and can reword it.
 - **Step 7, in your own words:** Claude says which of three ideas are in your sentence: repeated work, saved answers, fewer calls.
 
 Every message you read is pre-written and picked by code. Claude doesn't write questions, hints or feedback. If it can't be reached in 8 seconds, step 3 offers the blocks and step 7 uses a simple word check. The site doesn't store what you write.
 
-Claude can still misread a line. `node scripts/try-rules.mjs <site url>` tries 26 sample rules, most of them wrong on purpose, and reports any wrong rule that gets through.
+Claude can still misread a line. `node scripts/try-rules.mjs <site url>` tries a set of sample rules, most of them wrong on purpose, and reports any wrong rule that gets through.
 
 ## Limits
 
