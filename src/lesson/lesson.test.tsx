@@ -75,6 +75,15 @@ describe('[RL-M5-03] puzzle checks', () => {
   it('[RL-M5-03] the last block hint never quotes a block', () => {
     for (const b of Object.values(BLOCKS)) expect(orderHints.example).not.toContain(b.plain)
   })
+  it('[RL-M5-03] no result of a run is typed into a screen or a question', () => {
+    const files = import.meta.glob(['../steps/*.tsx', './questions.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>
+    expect(Object.keys(files).length).toBeGreaterThan(7)
+    const results = new Set([5, 6].flatMap((n) => [runFib(n, false).length, runFib(n, true).length]))
+    for (const [file, source] of Object.entries(files)) {
+      const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '').replace(/unit=\{\d+\}/g, '')
+      for (const r of results) expect(new RegExp(`\\b${r}\\b`).test(code), `${r} in ${file}`).toBe(false)
+    }
+  })
   it('[RL-M5-03] the count options match the runs', () => {
     const t = runFib(5, false)
     expect(questions.count.correct).toBe(String(t.length))

@@ -38,7 +38,7 @@ export function Step7Words({ work }: StepProps) {
             <>
               <p className="ask">Saving answers so you never work them out twice is called memoization.</p>
               <p className="say">
-                You found the repeats, wrote the rule, and took fib(5) from {without.length} calls to {mine.length}. That’s the end of the lesson.
+                You found the repeats, built the rule, and took fib(5) from {without.length} calls to {mine.length}. That’s the end of the lesson.
               </p>
               <div className="acts">
                 <button type="button" onClick={() => location.assign(location.pathname)}>
@@ -53,6 +53,7 @@ export function Step7Words({ work }: StepProps) {
               </label>
               <textarea id="words" className="words" rows={3} maxLength={MAX_LENGTH} value={text} disabled={waiting} placeholder="A sentence or two is enough." onChange={(e) => setText(e.target.value)} />
               <div className="feedback" role="status">
+                {!waiting && !feedback && <p className="quiet">Claude, an AI, reads your sentence to see which ideas are in it. This site doesn’t keep it.</p>}
                 {waiting && <p className="say">Reading your answer…</p>}
                 {!waiting && feedback && (
                   <>

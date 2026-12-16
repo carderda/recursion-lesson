@@ -1,5 +1,5 @@
 // spec: RL-M2-01. Holds the current step and what the learner has made. Nothing is saved between visits.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { STEPS, stepFromHash } from './lesson/steps'
 import { toPython, type BlockId } from './python/blocks'
 import { PythonRunner } from './python/runner'
@@ -37,9 +37,12 @@ export function App({ makePython = () => new PythonRunner() }: { makePython?: ()
     if (!needsRun) return
     void python.run(work.code).then((r) => r.pass && setWork((w) => ({ ...w, run: r })))
   }, [needsRun, python, work.code])
+  // A new step starts at the top, and screen readers and the Tab key start there too.
+  const main = useRef<HTMLElement>(null)
   useEffect(() => {
     scrollTo(0, 0)
-  }, [step])
+    main.current?.focus({ preventScroll: true })
+  }, [step, needsRun])
 
   if (needsRun) return <main className="wait">Getting Python ready…</main>
   const Screen = SCREENS[step - 1]!
@@ -48,7 +51,7 @@ export function App({ makePython = () => new PythonRunner() }: { makePython?: ()
     setStep((s) => Math.min(STEPS, s + 1))
   }
   return (
-    <main key={step} data-step={step}>
+    <main key={step} ref={main} tabIndex={-1} data-step={step}>
       <h1 className="sr">Why does fib repeat itself?</h1>
       <Screen work={work} python={python} next={next} />
     </main>

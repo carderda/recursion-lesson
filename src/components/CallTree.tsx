@@ -148,7 +148,7 @@ export function CallTree({ calls, look, card, compact, onOpen, canOpen }: Props)
                 </>
               )}
               {l.label && (
-                <text x={cx} y={cy - h / 2 - (l.halo || l.open ? 11 : 8)} textAnchor="middle" fontSize={13} fontWeight={700} paintOrder="stroke" stroke="#fff" strokeWidth={4}>
+                <text x={small && c.path.endsWith('L') ? cx + 6 : cx} y={cy - h / 2 - (l.halo || l.open ? 11 : 8)} textAnchor={small && c.path.endsWith('L') ? 'end' : 'middle'} fontSize={13} fontWeight={700} paintOrder="stroke" stroke="#fff" strokeWidth={4}>
                   {l.label}
                 </text>
               )}
