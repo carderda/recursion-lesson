@@ -3,6 +3,8 @@ import { buildSource, judge, NOT_LOADED, TIMED_OUT, type Outcome, type PythonRep
 import type { FromWorker } from './worker'
 
 export const LIMIT = 2000
+/** How long someone who pressed Run waits for Python to load before they're offered another way on. */
+export const LOAD_LIMIT = 30_000
 
 type WorkerLike = Pick<Worker, 'postMessage' | 'terminate'> & { onmessage: ((e: MessageEvent<FromWorker>) => void) | null; onerror: ((e: ErrorEvent) => void) | null }
 
@@ -38,7 +40,10 @@ export class PythonRunner {
   }
 
   async run(lines: string): Promise<Outcome> {
-    if (!(await this.loaded)) {
+    let slow: ReturnType<typeof setTimeout> | undefined
+    const ready = await Promise.race([this.loaded, new Promise<false>((r) => (slow = setTimeout(() => r(false), LOAD_LIMIT)))])
+    clearTimeout(slow)
+    if (!ready) {
       this.restart() // so "Try again" really does try again
       return NOT_LOADED
     }

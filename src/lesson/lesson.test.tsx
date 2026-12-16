@@ -162,6 +162,14 @@ describe('[RL-M3-03] runner', () => {
     expect(made).toHaveLength(2)
     vi.useRealTimers()
   })
+  it('[RL-M3-03] a download that never finishes doesn’t leave the learner waiting', async () => {
+    vi.useFakeTimers()
+    const py = new PythonRunner(() => fake() as never)
+    const result = py.run('x')
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(await result).toMatchObject({ kind: 'not-loaded' })
+    vi.useRealTimers()
+  })
   it('[RL-M3-03] says so when Python can’t load, and tries again next time', async () => {
     const made: ReturnType<typeof fake>[] = []
     const py = new PythonRunner(() => (made.push(fake()), made.at(-1)!) as never)
