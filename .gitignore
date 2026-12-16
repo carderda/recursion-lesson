@@ -1,0 +1,11 @@
+node_modules
+dist
+.netlify
+.env
+.env.*
+public/pyodide
+evidence
+screenshots
+test-results
+playwright-report
+.DS_Store
