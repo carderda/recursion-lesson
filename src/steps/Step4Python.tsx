@@ -40,7 +40,7 @@ export function Step4Python({ work, python, next }: StepProps) {
 
   /** Enter keeps the indent, and adds one after a colon. */
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+    if (e.key !== 'Enter' || e.nativeEvent.isComposing || e.currentTarget.readOnly) return
     const box = e.currentTarget
     const line = box.value.slice(0, box.selectionStart).split('\n').at(-1)!
     const indent = /^ */.exec(line)![0] + (line.trimEnd().endsWith(':') ? '    ' : '')
@@ -107,7 +107,7 @@ export function Step4Python({ work, python, next }: StepProps) {
         </div>
         <div className="acts">
           {passed ? (
-            <button type="button" className="go" onClick={() => next({ code, run: passed })}>
+            <button type="button" className="go" onClick={(e) => e.detail < 2 && next({ code, run: passed })}>
               Replay your run
             </button>
           ) : (

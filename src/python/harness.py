@@ -8,7 +8,7 @@ KEEP = 2000  # calls to record in full; the count keeps going
 def record(source, n):
     space = {}
     exec(compile(source, "<lesson>", "exec"), space)
-    fib = space["fib"]
+    fib, cache = space["fib"], space["cache"]
     calls, stack, count = [], [], 0
 
     def recorded_fib(n):
@@ -27,7 +27,9 @@ def record(source, n):
     # fib looks itself up by name each time it recurses, so every inner call comes through here too.
     space["fib"] = recorded_fib
     value = recorded_fib(n)
-    return {"n": n, "value": value if type(value) is int else None, "shown": repr(value)[:40], "count": count, "calls": calls}
+    # True when the learner's lines make their own cache instead of using the one above fib.
+    remade = "cache" in getattr(getattr(fib, "__code__", None), "co_varnames", ()) or space.get("cache") is not cache
+    return {"n": n, "remade": remade, "value": value if type(value) is int else None, "shown": repr(value)[:40], "count": count, "calls": calls}
 
 
 def run_lesson(source, lines_above):

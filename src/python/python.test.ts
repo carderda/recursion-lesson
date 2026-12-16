@@ -78,6 +78,16 @@ describe('[RL-M3-03] running the learner’s code', () => {
     expect(run('global other\ntry: other\nexcept NameError: other = {}\nif n in other: return other[n]\nother[n] = fib(n-1) + fib(n-2)\nreturn other[n]')).toMatchObject({ kind: 'cache-empty' })
     expect(run('cache[n] = fib(n-1) + fib(n-2)\nreturn cache[n]')).toMatchObject({ kind: 'too-many', message: expect.stringContaining('gets filled') })
   })
+  it('[RL-M3-03] a call that finds both its answers in the cache still counts as using it', () => {
+    expect(run('if n in cache: return cache[n]\na = cache[n-2] if n-2 in cache else fib(n-2)\nb = cache[n-1] if n-1 in cache else fib(n-1)\ncache[n] = a + b\nreturn cache[n]').pass).toBe(true)
+    expect(run('if n-2 not in cache: cache[n-2] = fib(n-2)\nif n-1 not in cache: cache[n-1] = fib(n-1)\nreturn cache[n-1] + cache[n-2]').pass).toBe(true)
+    expect(run('if n == 4: return 3\nreturn fib(n-2) + fib(n-1)').pass).toBe(false)
+  })
+  it('[RL-M3-03] a cache made again on every call is named as the problem', () => {
+    const message = expect.stringContaining('new, empty cache')
+    expect(run('cache = {}\n' + good)).toMatchObject({ kind: 'too-many', message })
+    expect(run('global cache\ncache = {}\n' + good)).toMatchObject({ kind: 'too-many', message })
+  })
   it('[RL-M3-03] Python’s own words never mention hidden line numbers', () => {
     const r = run('if n in cache:\nreturn cache[n]')
     expect(r).toMatchObject({ kind: 'error', line: 2 })

@@ -111,7 +111,7 @@ button.go:disabled { background: #fff !important; color: var(--muted); border: 2
 /* bottom: a one-line strip, or the replay */
 .strip { border-top: 2px solid var(--ink); background: var(--ground); padding: 10px 24px; font: 400 14px/1.6 var(--mono); }
 .graph { border-top: 2px solid var(--ink); background: var(--ground); padding: 8px 24px 4px; }
-.graph svg { touch-action: pan-y; cursor: ew-resize; }
+.graph svg { touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
 .keys { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; font: 400 13px var(--mono); margin-bottom: 6px; }
 .keys b { display: inline-block; width: 26px; vertical-align: middle; margin-right: 8px; background: var(--ink); height: 3px; }
 .keys b.n { background: var(--grey); height: 8px; }

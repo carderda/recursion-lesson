@@ -17,6 +17,8 @@ interface PythonRun {
   value: number | null
   shown: string
   count: number
+  /** The learner's lines made a new cache instead of using the one above fib. */
+  remade: boolean
   calls: PythonRow[]
 }
 export type PythonReport = { ok: true; runs: [PythonRun, PythonRun] } | { ok: false; type: string; message: string; line: number | null }
@@ -65,24 +67,29 @@ export function judge(report: PythonReport): Outcome {
 }
 
 /** The answer is right. Was it the cache that saved the work? */
-function cacheProblem({ n, count, calls }: PythonRun): Pick<Failed, 'kind' | 'message'> | null {
+function cacheProblem({ n, count, calls, remade }: PythonRun): Pick<Failed, 'kind' | 'message'> | null {
   const without = runFib(n, false).length
   const best = runFib(n, true).length
   const filled = calls.some(([, , saved]) => saved > 0)
   if (count > best) {
-    const message = filled
+    const message = remade
+      ? `Right answer, but fib(${n}) took ${count} calls. Your lines make a new, empty cache on every call. Use the one above fib, which every call shares.`
+      : filled
       ? `Right answer, but fib(${n}) took ${count} calls, and ${best} is enough. The cache gets filled, but some answers are still worked out twice.`
       : `Right answer, but fib(${n}) took ${count} calls${count >= without ? ', as many as with no cache' : ''}. Is the cache checked before the work, and filled after it?`
     return { kind: 'too-many', message }
   }
-  // Every fib(2) and up has to be worked out from smaller calls the first time. Otherwise something other than the cache saved the work.
+  // The first time, every fib(2) and up has to be worked out from smaller calls, or from two answers already saved.
+  // Otherwise something other than the cache saved the work.
   const first = new Map<number, number>()
   calls.forEach(([m], i) => first.has(m) || first.set(m, i))
-  const given = [...first].filter(([m, i]) => m >= 2 && !calls.some(([, , , parent]) => parent === i)).map(([m]) => m)
+  const ranBefore = (m: number, i: number) => (first.get(m) ?? Infinity) < i
+  const fromCache = (m: number, i: number) => calls[i]![2] > 0 && ranBefore(m - 1, i) && ranBefore(m - 2, i)
+  const given = [...first].filter(([m, i]) => m >= 2 && !calls.some(([, , , parent]) => parent === i) && !fromCache(m, i)).map(([m]) => m)
   if (given.length)
     return {
       kind: 'shortcut',
-      message: `Right answer, but fib(${Math.min(...given)}) never called fib again, so the cache isn’t what saved the work. Keep fib(n-1) + fib(n-2), and let the cache do the saving.`,
+      message: `Right answer, but fib(${Math.min(...given)}) never called fib again. Keep fib(n-1) + fib(n-2), and let the cache do the saving.`,
     }
   if (!filled) return { kind: 'cache-empty', message: 'Right answer, but the cache stayed empty. Save each answer in cache[n].' }
   return null

@@ -5,20 +5,21 @@ import { CallTree } from '../components/CallTree'
 import { CodeStrip } from '../components/CodeStrip'
 import { ReplayGraph } from '../components/ReplayGraph'
 import { useReplay } from '../components/useReplay'
-import { peakSpace, runFib } from '../engine/trace'
+import { peakSpace, runFib, type Call } from '../engine/trace'
 import { spaceQuestion } from '../lesson/questions'
 import { useHints } from '../lesson/useHints'
 import type { StepProps } from './types'
 
 const without = runFib(6, false)
-const peakAt = without.find((c) => c.space === peakSpace(without))!.time
+const peak = (calls: Call[]) => calls.find((c) => c.space === peakSpace(calls))!.time
 
 export function Step6Space({ work, next }: StepProps) {
   const mine = work.run!.six
   const [question] = useState(() => spaceQuestion(mine))
   const hints = useHints(question.hints)
   const [known, setKnown] = useState(false)
-  const replay = useReplay(without.length, peakAt)
+  // Opens where the higher peak is, so the number in the message is on screen.
+  const replay = useReplay(without.length, peak(peakSpace(mine) > peakSpace(without) ? mine : without))
   const chain = hints.lit?.calls ?? []
   const mineAt = new Map(mine.map((c) => [c.path, c.time]))
   const a = without[replay.at - 1]!

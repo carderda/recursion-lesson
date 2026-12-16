@@ -17,7 +17,7 @@ export function Ask({ question, hints, onCorrect }: { question: Question; hints:
       <p className="ask">{question.prompt}</p>
       <div className="acts">
         {question.options.map((o) => (
-          <button key={o.id} type="button" className={tried.includes(o.id) ? 'tried' : ''} onClick={() => pick(o.id)}>
+          <button key={o.id} type="button" className={tried.includes(o.id) ? 'tried' : ''} onClick={(e) => e.detail < 2 && pick(o.id)}>
             {o.label}
           </button>
         ))}

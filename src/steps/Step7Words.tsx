@@ -63,7 +63,7 @@ export function Step7Words({ work }: StepProps) {
                 )}
               </div>
               <div className="acts">
-                <button type="button" className={feedback ? '' : 'go'} disabled={waiting || !text.trim()} onClick={submit}>
+                <button type="button" className={feedback ? '' : 'go'} disabled={waiting || !text.trim()} onClick={(e) => e.detail < 2 && submit()}>
                   {feedback ? 'Check again' : 'Check my answer'}
                 </button>
                 <button type="button" className={feedback ? 'go' : ''} onClick={() => setFinished(true)}>
