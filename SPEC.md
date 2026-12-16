@@ -164,3 +164,7 @@ HITL checks for Carson: copy of questions and messages (RL-M2-03 and all wrong-a
 CHANGE 2026-12-16: RL-M2-04 the first repeated call above the base cases is fib(2) at call 8, not fib(3). Step 2 now walks the calls in order with a one-line note each and a "Skip to fib(3)" button; the one question stays on fib(3) at call 11. (Carson)
 CHANGE 2026-12-16: RL-M4-01 the prototype's "stack+cache" label reads "open + saved", to match the glossary.
 CHANGE 2026-12-16: RL-M5-06 Netlify site name is compsci-recursion-lesson. (Carson)
+CHANGE 2026-12-16: RL-M3-03 two more failure messages: the work was saved by something other than the cache (a loop, or an extra base case), and the cache stayed empty. fib(6) is checked like fib(5), since step 6 draws it.
+CHANGE 2026-12-16: RL-M3-03 Pyodide is served from our own site, at the version in package-lock.json. If it still can't load, the learner can try again or carry on with the lesson's own run.
+CHANGE 2026-12-16: RL-M5-01 Claude answers yes or no for each of the three ideas; the sentences the learner reads are pre-written and picked by code.
+CHANGE 2026-12-16: RL-M3-04 after hint 3, the learner can show their own blocks in Python while they write (the toggle from RL-M3-02). They still type the code themselves.
