@@ -32,7 +32,7 @@ export async function textFrom(req: Request): Promise<string | Response> {
   if (req.method !== 'POST') return new Response(null, { status: 405 })
   try {
     const text = ((await req.json()) as { text?: unknown } | null)?.text
-    if (typeof text === 'string') return text.trim()
+    if (typeof text === 'string') return text.trimEnd()
   } catch {
     // not JSON
   }

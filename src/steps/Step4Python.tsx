@@ -67,7 +67,7 @@ export function Step4Python({ work, python, next }: StepProps) {
               </ol>
               {hints.level === 3 && !passed && (
                 <button type="button" className="link" onClick={() => setRuleView(ruleView === 'plain' ? 'python' : 'plain')}>
-                  {ruleView === 'plain' ? 'Show my rule in Python' : 'Show my rule in plain English'}
+                  {work.words ? (ruleView === 'plain' ? 'Show one way in Python' : 'Show my rule') : ruleView === 'plain' ? 'Show my rule in Python' : 'Show my rule in plain English'}
                 </button>
               )}
             </div>

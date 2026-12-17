@@ -25,8 +25,9 @@ function readIdeas({ repeated, saved, fewer }: Record<string, unknown>): Ideas {
 }
 
 export async function handle(req: Request, create?: Create): Promise<Response> {
-  const answer = await textFrom(req)
-  if (typeof answer !== 'string') return answer
+  const text = await textFrom(req)
+  if (typeof text !== 'string') return text
+  const answer = text.trim()
   if (!answer || answer.length > MAX_LENGTH) return reply(fallback(answer.slice(0, MAX_LENGTH)))
   try {
     return reply({ message: feedbackFor(readIdeas(await ask(SYSTEM, SCHEMA, `<answer>${answer}</answer>`, create))), by: 'claude' })

@@ -32,6 +32,8 @@ const ONLY_WHEN: Record<When, string> = { always: '', saved: 'if it’s in the c
 export interface Step {
   when: When
   do: Does
+  /** Saves or returns a variable by name, like "return ans", so something in this call must have set it. */
+  named?: boolean
 }
 export interface ReadLine {
   text: string
@@ -39,7 +41,7 @@ export interface ReadLine {
 }
 
 /** Whether a reply from outside is a list of steps this file knows how to run. */
-export const areSteps = (x: unknown): x is Step[] => Array.isArray(x) && x.length > 0 && x.every((s) => WHENS.includes(s?.when) && DOES.includes(s?.do))
+export const areSteps = (x: unknown): x is Step[] => Array.isArray(x) && x.length > 0 && x.every((s) => WHENS.includes(s?.when) && DOES.includes(s?.do) && ['undefined', 'boolean'].includes(typeof s.named))
 
 /** The lines as written, indents included. Blank ones don't count. */
 export const linesOf = (text: string) => text.split('\n').map((l) => l.trimEnd()).filter(Boolean)
@@ -50,7 +52,7 @@ export const readingOf = ({ steps }: ReadLine) => steps.map((s, i) => (i && step
 type Event = Does | 'ask'
 type End = 'returned' | 'nothing-returned' | 'no-answer-to-save' | 'no-answer-to-return' | 'no-saved-answer' | 'missing-part'
 
-/** One call, followed exactly as written. "The answer" is the one it just worked out or, failing that, the saved one. */
+/** One call, followed exactly as written. "The answer" is the one it just worked out or, failing that, the saved one. A named variable is only ever the first. */
 function follow(steps: Step[], cache: Map<number, number>, n: number, fib: (n: number) => number): { end: End; value?: number; log: Event[]; at: number } {
   const log: Event[] = []
   let [answer, first, second]: (number | undefined)[] = []
@@ -77,7 +79,7 @@ function follow(steps: Step[], cache: Map<number, number>, n: number, fib: (n: n
       answer = cache.get(n)
     }
     if (step.do === 'save' || step.do === 'return') {
-      answer ??= cache.get(n)
+      if (!step.named) answer ??= cache.get(n)
       if (answer === undefined) return stop(step.do === 'save' ? 'no-answer-to-save' : 'no-answer-to-return')
       if (step.do === 'return') return stop('returned', answer)
       cache.set(n, answer)
@@ -117,6 +119,7 @@ export const RULE_MESSAGES = {
   'no-return': 'This never gives its answer back to the call that asked.',
   'no-return-when-missing': 'When the answer isn’t in the cache yet, this never gives one back.',
   'no-return-when-saved': 'When the answer is already in the cache, this never gives it back.',
+  'unset-when-saved': 'When the answer is already in the cache, nothing has set the variable this uses.',
   'work-twice': 'This works the answer out more than once.',
 }
 export type RuleProblem = keyof typeof RULE_MESSAGES
@@ -147,6 +150,7 @@ export function ruleProblem(steps: Step[]): RuleProblem {
   }
   if (fresh.end === 'nothing-returned') return 'no-return'
   if (firstWork >= 0) return 'works-anyway'
+  if (again.end === 'no-answer-to-save' || again.end === 'no-answer-to-return') return 'unset-when-saved'
   if (again.end !== 'returned') return 'no-return-when-saved'
   if (!fresh.log.includes('save')) return steps.some((s, i) => i > fresh.at && s.do === 'save' && s.when !== 'saved') ? 'return-before-save' : 'no-save'
   return 'work-twice'

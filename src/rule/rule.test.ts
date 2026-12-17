@@ -6,24 +6,24 @@ import { buildSource } from '../python/judge'
 import { judgeRule, linesOf, readingOf, ruleProblem, RULE_MESSAGES, runRule, type Does, type ReadLine, type RuleProblem, type Step, type When } from './rule'
 
 const WHEN: Record<string, When> = { '+': 'saved', '-': 'missing', '~': 'else' }
-/** "+return" happens when it's saved, "-work" when it isn't, "~work" otherwise, "work" always. */
-const step = (s: string): Step => (WHEN[s[0]!] ? { when: WHEN[s[0]!]!, do: s.slice(1) as Does } : { when: 'always', do: s as Does })
+/** "+return" happens when it's saved, "-work" when it isn't, "~work" otherwise, "work" always. "return!" names a variable. */
+const step = (s: string): Step => s.endsWith('!') ? { ...step(s.slice(0, -1)), named: true } : (WHEN[s[0]!] ? { when: WHEN[s[0]!]!, do: s.slice(1) as Does } : { when: 'always', do: s as Does })
 const lines = (...each: string[]): ReadLine[] => each.map((l, i) => ({ text: `line ${i + 1}`, steps: l.split(' ').map(step) }))
 
 /** The same steps as real Python, with a real if/else. "The answer" is the new one or, failing that, the saved one. */
 const PY: Partial<Record<Does, string[]>> = {
   get: ['ans = cache[n]'],
   work: ['ans = fib(n-1) + fib(n-2)'],
-  save: ['if ans is None: ans = cache[n]', 'cache[n] = ans'],
-  return: ['if ans is None: ans = cache[n]', 'return ans'],
+  save: ["if 'ans' not in locals(): ans = cache[n]", 'cache[n] = ans'],
+  return: ["if 'ans' not in locals(): ans = cache[n]", 'return ans'],
 }
 const python = (steps: Step[]) =>
-  ['ans = None', ...steps.flatMap(({ when, do: d }, i) => {
+  steps.flatMap(({ when, do: d, named }, i) => {
     const head = when === 'always' || steps[i - 1]?.when === when ? [] : [{ saved: 'if n in cache:', missing: 'if n not in cache:', else: 'else:' }[when]]
-    return [...head, ...PY[d]!.map((l) => (when === 'always' ? l : `    ${l}`))]
-  })].join('\n')
+    return [...head, ...PY[d]!.slice(named ? 1 : 0).map((l) => (when === 'always' ? l : `    ${l}`))]
+  }).join('\n')
 
-const ACTS = Object.keys(PY)
+const ACTS = [...Object.keys(PY), 'save!', 'return!']
 const ALL = ['', '+', '-', '~'].flatMap((w) => ACTS.map((a) => step(w + a)))
 const follows = (s: Step, before?: Step) => s.when !== 'else' || (!!before && before.when !== 'always')
 const upTo = (k: number): Step[][] => (k ? [...upTo(k - 1), ...upTo(k - 1).filter((r) => r.length === k - 1).flatMap((r) => ALL.filter((s) => follows(s, r.at(-1))).map((s) => [...r, s]))] : [[]])
@@ -39,7 +39,7 @@ for (let i = 0; i < 6000; i++) {
   }
   rules.push(r)
 }
-const name = (r: Step[]) => r.map((s) => `${s.when} ${s.do}`).join(' / ')
+const name = (r: Step[]) => r.map((s) => `${s.when} ${s.do}${s.named ? '!' : ''}`).join(' / ')
 
 interface One { works: number; saved: boolean; value: number | null; broke: boolean }
 interface Real { value: number | null; count: number; fresh: One; again: One }
@@ -114,13 +114,14 @@ describe('[RL-M3-05] the learner’s own rule', () => {
         'works-anyway': again.works > 0 && asks,
         'return-before-save': !fresh.saved && fresh.value !== null && has('save'),
         'no-save': !fresh.saved && asks,
+        'unset-when-saved': again.broke && r.some((s) => s.named),
         'work-twice': fresh.works > 1,
       }
       const problem = ruleProblem(r)
       seen.add(problem)
       expect(truth[problem], `${name(r)}: ${problem}`).toBe(true)
     })
-    expect(seen.size).toBe(14)
+    expect(seen.size).toBe(15)
   })
   it('[RL-M3-05] a complete rule passes however the lines are split', () => {
     for (const good of [
@@ -149,6 +150,8 @@ describe('[RL-M3-05] the learner’s own rule', () => {
     expect(say('+return')).toBe(RULE_MESSAGES['no-work'])
     expect(say('look', 'work', 'save', 'return')).toContain(RULE_MESSAGES['look-only'])
     expect(say('-work -save -return')).toBe(RULE_MESSAGES['no-return-when-saved'])
+    // if n not in cache: ans = ..., cache[n] = ans / return ans
+    expect(say('look', '-work', '-save!', 'return!')).toBe(RULE_MESSAGES['unset-when-saved'])
     expect(say('-work -save', '~return')).toBe(RULE_MESSAGES['no-return-when-missing'])
     expect(say('+return', 'first', 'save', 'return')).toBe(RULE_MESSAGES.half)
     expect(say('+return', 'first', 'add', 'save', 'return')).toBe(RULE_MESSAGES.half)

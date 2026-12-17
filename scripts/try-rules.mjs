@@ -1,4 +1,4 @@
-// spec: RL-M3-05. Tries real, messy rules on the real Claude: node scripts/try-rules.mjs https://the-site
+// spec: RL-M3-05. Tries real, messy rules on the real Claude: node scripts/try-rules.mjs https://the-site [other-rules.json]
 // "fail" rules are wrong on purpose. If one passes, Claude filled in or fixed a step, and the prompt needs work.
 import fs from 'node:fs'
 import { createServer } from 'vite'
@@ -8,7 +8,7 @@ if (!site) throw new Error('usage: node scripts/try-rules.mjs <site url>')
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' })
 const { judgeRule, readingOf } = await vite.ssrLoadModule('/src/rule/rule.ts')
 let [fixed, strict, lost] = [0, 0, 0]
-for (const [want, text] of JSON.parse(fs.readFileSync(new URL('rules.json', import.meta.url), 'utf8'))) {
+for (const [want, text] of JSON.parse(fs.readFileSync(process.argv[3] ?? new URL('rules.json', import.meta.url), 'utf8'))) {
   const started = Date.now()
   const res = await fetch(new URL('/api/rule', site), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }) })
   const took = `${((Date.now() - started) / 1000).toFixed(1)}s`

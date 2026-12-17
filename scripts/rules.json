@@ -12,6 +12,7 @@
   ["pass", "have i done n already?\n  yes -> give that back\n  no -> fib(n-1)+fib(n-2), save it, give it back"],
   ["pass", "if n in cache:\n    ans = cache[n]\nelse:\n    ans = fib(n-1) + fib(n-2)\n    cache[n] = ans\nreturn ans"],
   ["pass", "If it's not in the cache, work it out and save it. Then return what's in the cache."],
+  ["pass", "if n not in cache:\n    ans = fib(n-1) + fib(n-2)\n    cache[n] = ans\nreturn cache[n]"],
   ["fail", "if i already did n, use that\notherwise add the two before it\ngive it back"],
   ["fail", "add the two before it\nput it in the cache\ngive it back"],
   ["fail", "work out fib(n-1) + fib(n-2)\nsave it\nif its in the cache return it"],
@@ -35,5 +36,6 @@
   ["fail", "if its not in the cache, work it out and save it\notherwise return it"],
   ["fail", "if n not in cache:\n    ans = fib(n-1) + fib(n-2)\n    cache[n] = ans\n    return ans"],
   ["fail", "if n in cache: return cache[n]\nans = fib(n-1) + fib(n-2)\ncache[n] = fib(n-1) + fib(n-2)\nreturn ans"],
-  ["fail", "cache = {}\nif n in cache: return cache[n]\nans = fib(n-1) + fib(n-2)\ncache[n] = ans\nreturn ans"]
+  ["fail", "cache = {}\nif n in cache: return cache[n]\nans = fib(n-1) + fib(n-2)\ncache[n] = ans\nreturn ans"],
+  ["fail", "if n not in cache:\n    ans = fib(n-1) + fib(n-2)\n    cache[n] = ans\nreturn ans"]
 ]

@@ -5,7 +5,7 @@ import { ask, logFailure, textFrom, type Create } from '../claude'
 
 const SYSTEM = `A beginner is writing pseudocode for what a function fib(n) should do each time it is called, using a dictionary called "cache" that already exists and starts empty. Their notes can take any form: prose, shorthand, half-code, bad spelling. n is the number passed in. Another program will run their notes exactly as you read them, so that they can see what their own idea does.
 
-For each numbered line, list the steps that line says to do, in the order it says them. A line can have several steps. Each step has two parts.
+For each numbered line, list the steps that line says to do, in the order it says them. A line can have several steps. Each step has three parts.
 
 "do" is what the step does:
 - look: looks in the cache or asks whether the answer is there, on a line that doesn't also say what to do about it. "check the cache", or "if n in cache:" alone on its line.
@@ -25,6 +25,8 @@ For each numbered line, list the steps that line says to do, in the order it say
 - else: only on the other side of the question asked just before: "else", "otherwise", "if not", or the "no" after a "yes".
 - always: no condition. Use it for look, nothing and unclear too.
 A condition covers what is written under it: the rest of its sentence, and the lines indented below it. With no indents, it covers the next line when its own line has no step. A new sentence, "then" starting a new sentence, or a line back at the outer indent is always. After "otherwise", steps that carry on from it can be else or always, whichever the writing says.
+
+"named" is true only when a save or return step uses a variable by its name, like "cache[n] = ans" or "return ans". It is false for everything else, including "return it", "give the answer back", "return cache[n]" and "cache[n] = fib(n-1) + fib(n-2)".
 
 Examples, each a whole set of notes:
 "if n in cache:" / "  return cache[n]" / "total = fib(n-1) + fib(n-2)": always look / saved return / always work
@@ -49,8 +51,8 @@ const SCHEMA = {
             type: 'array',
             items: {
               type: 'object',
-              properties: { when: { type: 'string', enum: [...WHENS] }, do: { type: 'string', enum: DOES } },
-              required: ['when', 'do'],
+              properties: { when: { type: 'string', enum: [...WHENS] }, do: { type: 'string', enum: DOES }, named: { type: 'boolean' } },
+              required: ['when', 'do', 'named'],
               additionalProperties: false,
             },
           },
