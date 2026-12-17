@@ -30,8 +30,6 @@ export interface Question {
   hints: Hints
 }
 
-const list = (xs: (string | number)[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`)
-
 export function countQuestion(): Question {
   const calls = runFib(5, false)
   const total = calls.length
@@ -39,12 +37,12 @@ export function countQuestion(): Question {
   const bottom = calls.filter((c) => c.n < 2).length
   const small = runFib(3, false)
   return {
-    prompt: 'To get fib(5), how many calls will run in total, counting this one?',
+    prompt: 'How many calls does fib(5) take, counting itself?',
     correct: String(total),
     options: [
-      { id: '5', label: '5', message: 'That’s the number passed in. Each call from fib(2) up also makes two calls of its own.' },
-      { id: String(different), label: String(different), message: `There are ${different} different calls, fib(0) to fib(5). Some of them run more than once.` },
-      { id: String(bottom), label: String(bottom), message: `That’s how many calls reach fib(1) or fib(0), at the bottom. The ones above them count too.` },
+      { id: '5', label: '5', message: 'That’s the number passed in. Calls make more calls.' },
+      { id: String(different), label: String(different), message: `There are ${different} different calls, but some run more than once.` },
+      { id: String(bottom), label: String(bottom), message: `That’s only the bottom row. The calls above count too.` },
       { id: String(total), label: String(total), message: '' },
     ],
     hints: {
@@ -61,7 +59,7 @@ export function seenQuestion(): Question & { repeat: Call; first: Call; after: s
   const repeat = firstRepeatOf(calls, 3)
   const first = earlierCall(calls, repeat)!
   const twos = calls.filter((c) => c.n === 2 && c.time < repeat.time).map((c) => c.time)
-  const nudge = 'Easy to miss, it’s on a different branch. Look along the calls that have already run.'
+  const nudge = 'Easy to miss. Look at the other branch.'
   return {
     prompt: 'Have we seen fib(3) before?',
     correct: 'yes',
@@ -77,20 +75,28 @@ export function seenQuestion(): Question & { repeat: Call; first: Call; after: s
     },
     repeat,
     first,
-    after: `Call ${first.time} worked it out and got ${first.value}. Now call ${repeat.time} is about to do all of it again. fib(2) has repeated too, at calls ${list(twos)}.`,
+    after: `Call ${first.time} got ${first.value}. Call ${repeat.time} is about to do it all again.`,
   }
 }
 
+const { first: early, repeat: late } = seenQuestion()
+export const ruleHints: Hints = {
+  ask: 'What should the second fib(3) do? What must the first one have done for that to work?',
+  light: { text: `These two calls want the same answer. What could call ${early.time} leave behind for call ${late.time}?`, lit: { calls: [early.path, late.path] } },
+  example: 'You need a phone number. It isn’t in your contacts, so you ask a friend, add it, and then call.',
+  answer: ['fib(n)', 'the cache', 'return', 'answer'],
+}
+
 export const orderHints: Hints = {
-  ask: 'Read your blocks top to bottom. If the answer was saved earlier, what should happen first? And what has to be done before fib returns?',
+  ask: 'If the answer was saved earlier, what should happen first? What must happen before fib returns?',
   light: { text: 'Start with this slot. Which block could save you from doing the rest?', lit: { slot: 0 } },
-  example: 'Think of a phone number you need. You look in your contacts. It isn’t there, so you ask a friend, add it to your contacts, and then call.',
+  example: 'You need a phone number. It isn’t in your contacts, so you ask a friend, add it, and then call.',
   answer: ['fib(n)', 'the cache', 'return', 'answer'],
 }
 
 export const writeHints: Hints = {
-  ask: 'Take your blocks one at a time. Which ones read from the cache, and which one writes to it?',
-  light: { text: 'The cache is a dictionary. “n in cache” asks if n is there, and cache[n] reads or sets its answer.', lit: { cache: true } },
+  ask: 'Which steps read from the cache, and which one writes to it?',
+  light: { text: '“n in cache” asks if n is there. cache[n] reads or sets its answer.', lit: { cache: true } },
   example: 'Here’s the same rule for a different job, the length of a word:',
   exampleCode: 'if word in cache: return cache[word]\nsize = len(word)\ncache[word] = size\nreturn size',
   answer: ['if n in cache', 'cache[n] = answer', 'return answer', 'fib(n-1)'],
@@ -105,12 +111,12 @@ export function spaceQuestion(mine: Call[]): Question {
   const later = small.find((c) => c.saved > 0)
   const deepest = without.find((c) => c.space === a)!
   return {
-    prompt: 'Now fib(6). With your cache, will space peak lower, the same, or higher than without?',
+    prompt: 'For fib(6), how will your cache change peak space?',
     correct: b < a ? 'lower' : b > a ? 'higher' : 'same',
     options: [
-      { id: 'lower', label: 'Lower', message: 'The cache saves calls, but not memory. The first trip down to fib(1) still opens every call on the way.' },
-      { id: 'same', label: 'The same', message: 'Close. Your code keeps answers at slightly different moments, so count open calls plus saved answers for your run.' },
-      { id: 'higher', label: 'Higher', message: 'Saved answers do take space. But look at when they’re saved: the calls that made them have finished by then.' },
+      { id: 'lower', label: 'Lower', message: 'It saves calls, not memory. The first trip down still opens every call.' },
+      { id: 'same', label: 'The same', message: 'Close. Count open calls plus saved answers for your run.' },
+      { id: 'higher', label: 'Higher', message: 'Saved answers take space, but the calls that made them have finished by then.' },
     ],
     hints: {
       ask: 'When the deepest call is running, how many answers have been saved so far?',

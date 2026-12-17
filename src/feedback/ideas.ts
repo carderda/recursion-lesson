@@ -19,7 +19,7 @@ export function feedbackFor(ideas: Ideas): string {
   const keys = Object.keys(NAMES) as (keyof Ideas)[]
   const there = keys.filter((k) => ideas[k]).map((k) => NAMES[k])
   const missing = keys.filter((k) => !ideas[k]).map((k) => NAMES[k])
-  if (!missing.length) return 'You’ve got all three parts: the repeated work, the saved answers, and the fewer calls that follow.'
+  if (!missing.length) return 'That’s it: repeated work, saved answers, fewer calls.'
   if (!there.length) return `A full answer has three parts: ${list(missing)}.`
   return `You’ve covered ${list(there)}. To finish it, add ${list(missing)}.`
 }

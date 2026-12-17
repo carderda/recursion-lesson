@@ -14,7 +14,7 @@ const { repeat, first } = question
 
 /** One line about what this call does. */
 const about = (c: Call) =>
-  c.n < 2 ? `fib(${c.n}) is ${c.value}. It makes no more calls.` : `fib(${c.n}) = fib(${c.n - 1}) + fib(${c.n - 2}), so it makes two more calls. ${c.n > 2 ? `fib(${c.n - 1}) goes first.` : 'Both are quick.'}`
+  c.n < 2 ? `fib(${c.n}) = ${c.value}` : `fib(${c.n}) = fib(${c.n - 1}) + fib(${c.n - 2})`
 
 export function Step2Seen({ next }: StepProps) {
   const hints = useHints(question.hints)
@@ -42,7 +42,7 @@ export function Step2Seen({ next }: StepProps) {
             <>
               <p className="ask">Yes, fib(3) already ran.</p>
               <p className="say">{question.after}</p>
-              <p className="say">What if we kept each answer? A place to keep them is called a cache.</p>
+              <p className="say">What if we kept each answer in a cache?</p>
               <div className="acts">
                 <button type="button" className="go" onClick={() => next()}>
                   Build the cache rule

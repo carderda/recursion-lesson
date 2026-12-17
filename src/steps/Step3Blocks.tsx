@@ -30,7 +30,7 @@ export function Step3Blocks({ next }: StepProps) {
   }
   const finish = () => {
     const order = slots as BlockId[]
-    next({ order, view, code: view === 'python' ? toPython(order) : '', run: null })
+    next({ order, words: undefined, view, code: view === 'python' ? toPython(order) : '', run: null })
   }
 
   return (
@@ -38,7 +38,7 @@ export function Step3Blocks({ next }: StepProps) {
       <CodeStrip step={3} />
       <SmallTree>
         <div className="head">
-          <p className="ask">{done ? 'That’s the cache rule.' : 'Put these in order, so fib never works out the same answer twice.'}</p>
+          <p className="ask">{done ? 'That’s the cache rule.' : 'Put the cache rule in order.'}</p>
           <div className="toggle" role="group" aria-label="Show the blocks as">
             {(['plain', 'python'] as const).map((v) => (
               <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>
@@ -70,14 +70,14 @@ export function Step3Blocks({ next }: StepProps) {
                 Check the order
               </button>
               <p ref={said} className="say beside" role="status">
-                {message || (full ? '' : 'Drag a block into a slot, or tap the block and then the slot.')}
+                {message || (full ? '' : 'Drag, or tap a block and then a slot.')}
               </p>
             </div>
             <HintLadder hints={orderHints} state={hints} />
           </>
         )}
       </SmallTree>
-      <footer className="strip">fib(0) and fib(1) are still answered first, before your rule.</footer>
+      <footer className="strip">fib(0) and fib(1) are already handled.</footer>
     </>
   )
 }

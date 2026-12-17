@@ -2,7 +2,8 @@ import Anthropic from '@anthropic-ai/sdk'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { askForFeedback } from '../src/feedback/client'
 import { feedbackFor, MAX_LENGTH, wordCheck, type Feedback } from '../src/feedback/ideas'
-import { config, handle, TIMEOUT } from './functions/feedback'
+import { TIMEOUT } from './claude'
+import { config, handle } from './functions/feedback'
 
 const post = (body: unknown) => new Request('http://x/api/feedback', { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body) })
 const says = (ideas: object) => vi.fn(async () => ({ stop_reason: 'end_turn' as const, content: [{ type: 'text', text: JSON.stringify(ideas) }] as Anthropic.ContentBlock[] }))
@@ -15,7 +16,7 @@ afterEach(() => vi.restoreAllMocks())
 describe('[RL-M5-01] feedback function', () => {
   it('[RL-M5-01] good answer', async () => {
     const f = await read(await handle(post({ text: GOOD }), says({ repeated: true, saved: true, fewer: true })))
-    expect(f).toEqual({ by: 'claude', message: expect.stringContaining('all three') })
+    expect(f).toEqual({ by: 'claude', message: expect.stringContaining('That’s it') })
   })
   it('[RL-M5-01] partial answer names what’s missing', async () => {
     const f = await read(await handle(post({ text: 'it stores answers' }), says({ repeated: false, saved: true, fewer: false })))
@@ -39,7 +40,7 @@ describe('[RL-M5-01] feedback function', () => {
     for (const create of fails) {
       const r = await handle(post({ text: GOOD }), create)
       expect(r.status).toBe(200)
-      expect(await read(r)).toEqual({ by: 'word-check', message: expect.stringContaining('all three') })
+      expect(await read(r)).toEqual({ by: 'word-check', message: expect.stringContaining('That’s it') })
     }
   })
   it('[RL-M5-01] one call, 8 seconds, no retries, and a per-visitor limit', async () => {

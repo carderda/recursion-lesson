@@ -33,8 +33,7 @@ export function Step1Count({ next }: StepProps) {
             <Ask question={question} hints={hints} onCorrect={() => setPredicted(true)} />
           ) : all ? (
             <>
-              <p className="ask">{calls.length} calls, to find that fib(5) is {calls[0]!.value}.</p>
-              <p className="say">Some of them look alike. Let’s watch them run.</p>
+              <p className="ask">fib(5) takes {calls.length} calls.</p>
               <div className="acts">
                 <button type="button" className="go" onClick={() => next()}>
                   Watch them run
@@ -43,8 +42,8 @@ export function Step1Count({ next }: StepProps) {
             </>
           ) : (
             <>
-              <p className="ask">Yes, {question.correct}. Let’s count them.</p>
-              <p className="say">Open every call marked + to see the calls it makes.</p>
+              <p className="ask">Yes, {question.correct}.</p>
+              <p className="say">Open every + to count them.</p>
             </>
           ),
         }}

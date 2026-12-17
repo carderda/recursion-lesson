@@ -10,7 +10,7 @@ import { fromPython, peakSpace, runFib } from '../engine/trace'
 import { BLOCKS } from '../python/blocks'
 import { PythonRunner } from '../python/runner'
 import { closingLine } from '../steps/Step5Replay'
-import { countQuestion, orderHints, seenQuestion, spaceQuestion, writeHints } from './questions'
+import { countQuestion, orderHints, ruleHints, seenQuestion, spaceQuestion, writeHints } from './questions'
 import { stepFromHash } from './steps'
 import { useHints } from './useHints'
 
@@ -67,7 +67,7 @@ describe('[RL-M5-03] puzzle checks', () => {
     expect(wrong.every(Boolean)).toBe(true)
     expect(new Set(wrong).size).toBe(wrong.length)
   })
-  it.each([...Object.entries(questions).map(([k, q]) => [k, q.hints] as const), ['order', orderHints] as const, ['write', writeHints] as const])('[RL-M5-03] %s: the last hint doesn’t contain the answer', (_, h) => {
+  it.each([...Object.entries(questions).map(([k, q]) => [k, q.hints] as const), ['order', orderHints] as const, ['rule', ruleHints] as const, ['write', writeHints] as const])('[RL-M5-03] %s: the last hint doesn’t contain the answer', (_, h) => {
     const last = `${h.example}\n${h.exampleCode ?? ''}`.toLowerCase()
     expect(h.answer.length).toBeGreaterThan(0)
     for (const a of h.answer) expect(new RegExp(`(?<![\\w])${a.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w])`).test(last), a).toBe(false)
