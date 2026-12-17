@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { readRule } from '../../src/rule/client'
-import { config, handle } from './rule'
+import { readRule } from '../src/rule/client'
+import { config, handle } from './functions/rule'
 
 const post = (text: unknown) => new Request('http://x/api/rule', { method: 'POST', body: JSON.stringify({ text }) })
 const says = (reply: unknown) => vi.fn(async () => ({ stop_reason: 'end_turn' as const, content: [{ type: 'text', text: JSON.stringify(reply) }] as Anthropic.ContentBlock[] }))
