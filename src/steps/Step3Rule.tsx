@@ -8,7 +8,7 @@ import { ruleHints } from '../lesson/questions'
 import { useHints } from '../lesson/useHints'
 import type { BlockId } from '../python/blocks'
 import { readRule } from '../rule/client'
-import { judgeRule, linesOf, MAX_LINES, MAX_RULE, READ_AS, type ReadLine, type Verdict } from '../rule/rule'
+import { judgeRule, linesOf, MAX_LINES, MAX_RULE, readingOf, type ReadLine, type Verdict } from '../rule/rule'
 import { SmallTree } from './SmallTree'
 import { Step3Blocks } from './Step3Blocks'
 import type { StepProps } from './types'
@@ -16,6 +16,9 @@ import type { StepProps } from './types'
 const without = runFib(5, false).length
 /** Every rule that works comes down to these, so step 4 can show them as Python after the last hint. */
 const ORDER: BlockId[] = ['check', 'work', 'save', 'return']
+
+const written = (lines: ReadLine[]) => lines.map((l) => l.text).join('\n')
+const isUnclear = (l: ReadLine) => l.steps.some((s) => s.do === 'unclear')
 
 export function Step3Rule(props: StepProps) {
   const hints = useHints(ruleHints)
@@ -42,8 +45,9 @@ export function Step3Rule(props: StepProps) {
     setWaiting(false)
     if (!lines) return setDown(true)
     const verdict = judgeRule(lines)
+    const same = read && written(read.lines) === written(lines)
     setRead({ lines, verdict })
-    if (!verdict.pass && !lines.some((l) => l.does.includes('unclear'))) hints.miss()
+    if (!verdict.pass && !same && !lines.some(isUnclear)) hints.miss()
   }
 
   return (
@@ -67,12 +71,12 @@ export function Step3Rule(props: StepProps) {
           <div className="reading" role="status">
             {read ? (
               <>
-                <p className="quiet">{read.lines.map((l) => l.text).join('\n') === linesOf(text).join('\n') ? 'How Claude read it' : 'How Claude read your last try'}</p>
+                <p className="quiet">{written(read.lines) === linesOf(text).join('\n') ? 'How Claude read it' : 'How Claude read your last try'}</p>
                 <ol>
                   {read.lines.map((l, i) => (
-                    <li key={i} className={l.does.includes('unclear') ? 'unclear' : ''}>
-                      <q>{l.text}</q>
-                      <span>{l.does.map((d) => READ_AS[d]).join(', then ')}</span>
+                    <li key={i} className={isUnclear(l) ? 'unclear' : ''}>
+                      <q>{l.text.trim()}</q>
+                      <span>{readingOf(l)}</span>
                     </li>
                   ))}
                 </ol>
@@ -84,7 +88,7 @@ export function Step3Rule(props: StepProps) {
         </div>
         <div className="acts">
           {passed ? (
-            <button type="button" className="go" onClick={(e) => e.detail < 2 && props.next({ order: ORDER, words: read!.lines.map((l) => l.text), view: 'plain', code: '', run: null })}>
+            <button type="button" className="go" onClick={(e) => e.detail < 2 && props.next({ order: ORDER, words: read!.lines.map((l) => l.text.trim()), view: 'plain', code: '', run: null })}>
               Write it in Python
             </button>
           ) : (

@@ -1,93 +1,168 @@
 import { loadPyodide, type PyodideInterface } from 'pyodide'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { runFib } from '../engine/trace'
-import { toPython, type BlockId } from '../python/blocks'
 import harness from '../python/harness.py?raw'
-import { buildSource, SKELETON } from '../python/judge'
-import { judgeRule, linesOf, ruleProblem, RULE_MESSAGES, runRule, stepsOf, type Does, type ReadLine } from './rule'
+import { buildSource } from '../python/judge'
+import { judgeRule, linesOf, readingOf, ruleProblem, RULE_MESSAGES, runRule, type Does, type ReadLine, type RuleProblem, type Step, type When } from './rule'
 
-const STEPS: BlockId[] = ['check', 'work', 'save', 'return']
-const upTo = (k: number): BlockId[][] => (k === 0 ? [[]] : [...upTo(k - 1), ...upTo(k - 1).filter((s) => s.length === k - 1).flatMap((s) => STEPS.map((x) => [...s, x]))])
-const all = upTo(5)
-const lines = (...does: Does[][]): ReadLine[] => does.map((d, i) => ({ text: `line ${i + 1}`, does: d }))
+const WHEN: Record<string, When> = { '+': 'saved', '-': 'missing', '~': 'else' }
+/** "+return" happens when it's saved, "-work" when it isn't, "~work" otherwise, "work" always. */
+const step = (s: string): Step => (WHEN[s[0]!] ? { when: WHEN[s[0]!]!, do: s.slice(1) as Does } : { when: 'always', do: s as Does })
+const lines = (...each: string[]): ReadLine[] => each.map((l, i) => ({ text: `line ${i + 1}`, steps: l.split(' ').map(step) }))
 
-let py: PyodideInterface
+/** The same steps as real Python, with a real if/else. "The answer" is the new one or, failing that, the saved one. */
+const PY: Partial<Record<Does, string[]>> = {
+  get: ['ans = cache[n]'],
+  work: ['ans = fib(n-1) + fib(n-2)'],
+  save: ['if ans is None: ans = cache[n]', 'cache[n] = ans'],
+  return: ['if ans is None: ans = cache[n]', 'return ans'],
+}
+const python = (steps: Step[]) =>
+  ['ans = None', ...steps.flatMap(({ when, do: d }, i) => {
+    const head = when === 'always' || steps[i - 1]?.when === when ? [] : [{ saved: 'if n in cache:', missing: 'if n not in cache:', else: 'else:' }[when]]
+    return [...head, ...PY[d]!.map((l) => (when === 'always' ? l : `    ${l}`))]
+  })].join('\n')
+
+const ACTS = Object.keys(PY)
+const ALL = ['', '+', '-', '~'].flatMap((w) => ACTS.map((a) => step(w + a)))
+const follows = (s: Step, before?: Step) => s.when !== 'else' || (!!before && before.when !== 'always')
+const upTo = (k: number): Step[][] => (k ? [...upTo(k - 1), ...upTo(k - 1).filter((r) => r.length === k - 1).flatMap((r) => ALL.filter((s) => follows(s, r.at(-1))).map((s) => [...r, s]))] : [[]])
+// Every rule of up to 3 steps, and an evenly spread sample of longer ones.
+const rules = upTo(3).filter((r) => r.length)
+let seed = 7
+const pick = (k: number) => (seed = (seed * 48271) % 2147483647) % k
+for (let i = 0; i < 6000; i++) {
+  const r: Step[] = []
+  while (r.length < 4 + (i % 4)) {
+    const s = ALL[pick(ALL.length)]!
+    if (follows(s, r.at(-1))) r.push(s)
+  }
+  rules.push(r)
+}
+const name = (r: Step[]) => r.map((s) => `${s.when} ${s.do}`).join(' / ')
+
+interface One { works: number; saved: boolean; value: number | null; broke: boolean }
+interface Real { value: number | null; count: number; fresh: One; again: One }
+const REAL = `
+import json
+def _one(source, filled):
+    space = {}
+    exec(source, space)
+    real, works = space["fib"], []
+    cache = space["cache"]
+    if filled: cache[5] = 1
+    class Seen(dict):
+        saved = False
+        def __setitem__(self, k, v): Seen.saved = True; super().__setitem__(k, v)
+    space["cache"] = Seen(cache)
+    space["fib"] = lambda n: works.append(n) or 1
+    try: value, broke = real(5), False
+    except Exception: value, broke = None, True
+    return {"works": len(works) / 2, "saved": Seen.saved, "value": value, "broke": broke}
+def _all(sources):
+    out = []
+    for s in json.loads(sources):
+        try: r = record(s, 5)
+        except Exception: r = {"value": None, "count": 0}
+        out.append({"value": r["value"], "count": r["count"], "fresh": _one(s, False), "again": _one(s, True)})
+    return json.dumps(out)
+`
+let real: Real[]
 beforeAll(async () => {
-  py = await loadPyodide()
-  py.runPython(harness)
-}, 60_000)
+  const py: PyodideInterface = await loadPyodide()
+  py.runPython(harness + REAL)
+  real = JSON.parse(py.globals.get('_all')(JSON.stringify(rules.map((r) => buildSource(python(r))))))
+}, 120_000)
+
+const oneLine = (r: Step[]): ReadLine[] => [{ text: 'x', steps: r }]
 
 describe('[RL-M3-05] the learner’s own rule', () => {
-  it('[RL-M3-05] every order of up to 4 steps does here what it does in real Python', () => {
-    for (const steps of upTo(4).filter((s) => s.length)) {
-      const real = JSON.parse(py.globals.get('run_lesson')(buildSource(toPython(steps)), SKELETON.length))
-      const ours = runRule(steps.map((s) => ({ do: s })), 5)
-      expect(ours.value, steps.join(' ')).toBe(real.ok ? real.runs[0].value : null)
-      if (ours.value !== null) expect(ours.count, steps.join(' ')).toBe(real.runs[0].count)
-    }
+  it('[RL-M3-05] thousands of rules do here what they do in real Python, if and else included', () => {
+    expect(rules.length).toBeGreaterThan(8000)
+    rules.forEach((r, i) => {
+      const { value, count } = runRule(r, 5)
+      expect(value, name(r)).toBe(real[i]!.value)
+      if (value !== null) expect(count, name(r)).toBe(real[i]!.count)
+    })
   })
-  it('[RL-M3-05] no order passes unless it gives the right answer in the fewest calls', () => {
-    expect(all.length).toBe(1 + 4 + 16 + 64 + 256 + 1024)
-    for (const raw of all) {
-      const { value, count } = runRule(stepsOf(lines(...raw.map((s) => [s]))), 5)
-      expect(judgeRule(lines(...raw.map((s) => [s]))).pass, raw.join(' ')).toBe(value === 5 && count === runFib(5, true).length)
-    }
+  it('[RL-M3-05] a rule passes exactly when real Python gets the answer in the fewest calls', () => {
+    const passes = rules.filter((r, i) => {
+      const ok = judgeRule(oneLine(r)).pass
+      expect(ok, name(r)).toBe(real[i]!.value === 5 && real[i]!.count === runFib(5, true).length)
+      return ok
+    })
+    expect(passes.length).toBeGreaterThan(20)
   })
   it('[RL-M3-05] every message is true of the rule that gets it', () => {
-    for (const raw of all.filter((r) => r.length)) {
-      const steps = stepsOf(lines(...raw.map((s) => [s])))
-      if (judgeRule(lines(...raw.map((s) => [s]))).pass) continue
-      const names = steps.map((s) => s.do)
-      const [c, w, s, r] = STEPS.map((x) => (names.includes(x) ? names.indexOf(x) : Infinity)) as [number, number, number, number]
-      const truth: Record<string, boolean> = {
-        'no-work': w === Infinity,
-        'save-early': s < w,
-        'return-early': r < w,
-        'late-check': w < c && c < r,
-        'no-check': c > r,
-        'no-return': r === Infinity,
-        'no-save': s === Infinity && c < w,
-        'return-before-save': w < r && r < s,
-        'work-twice': names.filter((x) => x === 'work').length > 1,
+    const seen = new Set<RuleProblem>()
+    rules.forEach((r, i) => {
+      if (judgeRule(oneLine(r)).pass) return
+      const { fresh, again } = real[i]!
+      const has = (d: Does) => r.some((s) => s.do === d)
+      const asks = r.some((s) => s.when !== 'always')
+      const truth: Partial<Record<RuleProblem, boolean>> = {
+        'no-work': !has('work'),
+        'no-work-when-missing': fresh.works === 0 && !fresh.broke,
+        'save-early': fresh.works === 0 && fresh.broke && has('save'),
+        'return-early': fresh.works === 0 && fresh.broke && has('return'),
+        'get-early': fresh.broke && has('get'),
+        'no-return-when-missing': fresh.value === null && !fresh.broke && has('return'),
+        'no-return': fresh.value === null && !has('return'),
+        'no-return-when-saved': again.value === null,
+        'no-check': again.works > 0,
+        'late-check': again.works > 0 && asks,
+        'works-anyway': again.works > 0 && asks,
+        'return-before-save': !fresh.saved && fresh.value !== null && has('save'),
+        'no-save': !fresh.saved && asks,
+        'work-twice': fresh.works > 1,
       }
-      const problem = ruleProblem(steps)
-      expect(truth[problem], `${raw.join(' ')}: ${problem}`).toBe(true)
-    }
+      const problem = ruleProblem(r)
+      seen.add(problem)
+      expect(truth[problem], `${name(r)}: ${problem}`).toBe(true)
+    })
+    expect(seen.size).toBe(14)
   })
   it('[RL-M3-05] a complete rule passes however the lines are split', () => {
-    const good = [
-      lines(['check'], ['work'], ['save'], ['return']),
-      lines(['check', 'work', 'save', 'return']),
-      lines(['look'], ['check'], ['nothing'], ['work'], ['work'], ['save', 'return']),
-      lines(['look'], ['return'], ['work'], ['save'], ['return']), // "if n in cache" / "return it"
-      lines(['missing'], ['work'], ['save'], ['return']), // "if n not in cache:" / ... / "return cache[n]"
-      lines(['missing', 'work', 'save'], ['return']),
-      lines(['check'], ['missing', 'work', 'save', 'return']),
-      lines(['check'], ['work'], ['save'], ['check']),
-    ]
-    for (const g of good) expect(judgeRule(g)).toEqual({ pass: true, count: 9 })
+    for (const good of [
+      ['+return', 'work', 'save', 'return'],
+      ['+return', '~work', '~save ~return'],
+      ['look', '+return', 'nothing', '~work', 'save', 'return'], // "if n in cache" / "return it" / "else"
+      ['+return', 'first', 'second', 'add', 'save', 'return'],
+      ['look', '-work -save', 'return'],
+      ['-work -save return'], // "If it's not there, work it out and save it. Then return it."
+      ['look', '+get', 'nothing', '~work', '~save', 'return'], // ans = cache[n], else ...
+      ['-work -save', 'nothing', '+return'],
+      ['+return work save return'],
+    ])
+      expect(judgeRule(lines(...good)), good.join(' / ')).toEqual({ pass: true, count: 9 })
   })
   it('[RL-M3-05] mistakes are kept, and each gets its own message', () => {
-    const say = (...d: Does[][]) => {
+    const say = (...d: string[]) => {
       const v = judgeRule(lines(...d))
       return v.pass ? 'PASS' : v.message
     }
-    expect(say(['check'], ['work'], ['return'])).toBe(`${RULE_MESSAGES['no-save']} fib(5) still takes 15 calls.`)
-    expect(say(['work'], ['save'], ['return'])).toBe(`${RULE_MESSAGES['no-check']} fib(5) still takes 15 calls.`)
-    expect(say(['check'], ['work'], ['return'], ['save'])).toContain('stops when it returns')
-    expect(say(['work'], ['save'], ['check'], ['return'])).toContain('By then the work is already done')
-    expect(say(['check'], ['work'], ['save'])).toBe(RULE_MESSAGES['no-return'])
-    expect(say(['check'])).toBe(RULE_MESSAGES['no-work'])
-    expect(say(['look'], ['work'], ['save'], ['return'])).toContain(RULE_MESSAGES['look-only'])
-    // "if it's not in the cache, work it out, save it and return it": nothing comes back when it is there
-    expect(say(['missing', 'work', 'save', 'return'])).toBe(RULE_MESSAGES['no-return-when-saved'])
-    expect(say(['check'], ['work'], ['save'], ['work'], ['return'])).toContain(`${RULE_MESSAGES['work-twice']} fib(5) now takes`)
-    expect(say(['check'], ['other'], ['save'], ['return'])).toContain('Line 2 does something else')
-    expect(say(['nothing'])).toContain('what happens first')
+    expect(say('+return', 'work', 'return')).toBe(`${RULE_MESSAGES['no-save']} fib(5) still takes 15 calls.`)
+    expect(say('work', 'save', 'return')).toBe(`${RULE_MESSAGES['no-check']} fib(5) still takes 15 calls.`)
+    expect(say('+return', 'work', 'return', 'save')).toContain('stops when it returns')
+    expect(say('work', 'save', '+return', 'return')).toContain('By then the work is already done')
+    expect(say('+return', 'work', 'save')).toBe(RULE_MESSAGES['no-return-when-missing'])
+    expect(say('+return')).toBe(RULE_MESSAGES['no-work'])
+    expect(say('look', 'work', 'save', 'return')).toContain(RULE_MESSAGES['look-only'])
+    expect(say('-work -save -return')).toBe(RULE_MESSAGES['no-return-when-saved'])
+    expect(say('-work -save', '~return')).toBe(RULE_MESSAGES['no-return-when-missing'])
+    expect(say('+return', 'first', 'save', 'return')).toBe(RULE_MESSAGES.half)
+    expect(say('+return', 'first', 'add', 'save', 'return')).toBe(RULE_MESSAGES.half)
+    // ans = fib(n-1) + fib(n-2) / cache[n] = fib(n-1) + fib(n-2)
+    expect(say('+return', 'work', 'work save', 'return')).toContain(`${RULE_MESSAGES['work-twice']} fib(5) now takes`)
+    expect(say('reset', '+return', 'work', 'save', 'return')).toContain('“line 1” would make a new, empty cache')
+    expect(say('+return', 'other', 'save', 'return')).toContain('“line 2” does something else')
+    expect(say('+return', 'unclear', 'work', 'save', 'return')).toContain('“line 2” isn’t clear yet')
+    expect(say('nothing')).toContain('what happens first')
     expect(new Set(Object.values(RULE_MESSAGES)).size).toBe(Object.keys(RULE_MESSAGES).length)
   })
-  it('[RL-M3-05] an unclear line is asked about, never skipped', () => {
-    expect(judgeRule(lines(['check'], ['unclear'], ['work'], ['save'], ['return']))).toEqual({ pass: false, message: expect.stringContaining('Line 2') })
+  it('[RL-M3-05] the reading says when each step happens', () => {
+    expect(readingOf(lines('+return')[0]!)).toBe('if it’s in the cache: gives the answer back')
+    expect(readingOf(lines('-work -save return')[0]!)).toBe('if it’s not in the cache: works out fib(n-1) + fib(n-2), then saves the answer; gives the answer back')
   })
-  it('[RL-M3-05] blank lines and indents don’t count', () => expect(linesOf('  a\n\n   \n b ')).toEqual(['a', 'b']))
+  it('[RL-M3-05] blank lines don’t count, and indents are kept', () => expect(linesOf('a \n\n   \n  b ')).toEqual(['a', '  b']))
 })

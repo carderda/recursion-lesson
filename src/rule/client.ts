@@ -1,5 +1,5 @@
 // spec: RL-M3-05
-import { DOES, linesOf, type Does, type ReadLine } from './rule'
+import { areSteps, linesOf, type ReadLine } from './rule'
 
 const before = new Map<string, ReadLine[]>()
 
@@ -16,10 +16,10 @@ export async function readRule(text: string): Promise<ReadLine[] | null> {
       body: JSON.stringify({ text: key }),
       signal: AbortSignal.timeout(10_000),
     })
-    const { lines } = (await res.json()) as { lines?: { does?: unknown }[] }
+    const { lines } = (await res.json()) as { lines?: { steps?: unknown }[] }
     if (!res.ok || !Array.isArray(lines) || lines.length !== texts.length) return null
-    const read = lines.map(({ does }, i) => ({ text: texts[i]!, does: does as Does[] }))
-    if (!read.every((l) => Array.isArray(l.does) && l.does.length && l.does.every((d) => DOES.includes(d)))) return null
+    const read = lines.flatMap(({ steps }, i) => (areSteps(steps) ? [{ text: texts[i]!, steps }] : []))
+    if (read.length !== texts.length) return null
     before.set(key, read)
     return read
   } catch {

@@ -6,7 +6,7 @@ import { createServer } from 'vite'
 const site = process.argv[2]
 if (!site) throw new Error('usage: node scripts/try-rules.mjs <site url>')
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' })
-const { judgeRule } = await vite.ssrLoadModule('/src/rule/rule.ts')
+const { judgeRule, readingOf } = await vite.ssrLoadModule('/src/rule/rule.ts')
 let [fixed, strict, lost] = [0, 0, 0]
 for (const [want, text] of JSON.parse(fs.readFileSync(new URL('rules.json', import.meta.url), 'utf8'))) {
   const started = Date.now()
@@ -21,7 +21,7 @@ for (const [want, text] of JSON.parse(fs.readFileSync(new URL('rules.json', impo
     const ok = verdict.pass === (want === 'pass')
     if (!ok) want === 'fail' ? fixed++ : strict++
     console.log(`${ok ? 'ok' : 'XX'} wanted ${want} ${took}${verdict.pass ? '' : `: ${verdict.message}`}`)
-    for (const l of lines) console.log(`     ${l.does.join(', ').padEnd(22)} ${l.text}`)
+    for (const l of lines) console.log(`     ${l.text}  ->  ${readingOf(l)}`)
   }
   await new Promise((r) => setTimeout(r, 6500)) // the site allows 10 a minute
 }

@@ -19,7 +19,7 @@ const mockClaude = (page: Page, on = true) =>
 const RULE = 'if i already did n, hand that back\notherwise add the two before it\nput it in the cache\ngive it back'
 /** Stands in for Claude: these lines only. The real one is tried by scripts/try-rules.mjs. */
 const LABELS: Record<string, string[]> = {
-  'if i already did n, hand that back': ['check'],
+  'if i already did n, hand that back': ['return'],
   'otherwise add the two before it': ['work'],
   'put it in the cache': ['save'],
   'give it back': ['return'],
@@ -29,7 +29,7 @@ const mockRule = (page: Page, on = true) =>
   page.route('**/api/rule', (r) => {
     if (!on) return r.abort()
     const lines = (r.request().postDataJSON() as { text: string }).text.split('\n')
-    return r.fulfill({ json: { lines: lines.map((text, i) => ({ line: i + 1, text, does: LABELS[text] })) } })
+    return r.fulfill({ json: { lines: lines.map((text, i) => ({ line: i + 1, text, steps: LABELS[text]!.map((d) => ({ when: text.startsWith('if') ? 'saved' : 'always', do: d })) })) } })
   })
 async function toBlocks(page: Page, info: TestInfo) {
   await page.getByRole('textbox').fill('anything')
@@ -124,11 +124,11 @@ test('[RL-M5-04] [RL-M5-02] [RL-M1-01] [RL-M1-03] [RL-M3-05] own-words path, sta
   const lines = RULE.split('\n')
   await rule.fill(['do the cache thing', ...lines.slice(1)].join('\n'))
   await press(page, info, 'Run my rule')
-  await expect(page.getByText('Line 1 isn’t clear yet.')).toBeVisible()
+  await expect(page.getByText('“do the cache thing” isn’t clear yet.')).toBeVisible()
   await shot(page, info, '3-rule-unclear')
   await rule.fill([lines[0], lines[1], lines[3]].join('\n'))
   await press(page, info, 'Run my rule')
-  await expect(page.getByText('nothing ever gets put there. fib(5) still takes 15 calls.')).toBeVisible()
+  await expect(page.getByText('a new answer never gets put there. fib(5) still takes 15 calls.')).toBeVisible()
   await shot(page, info, '3-rule-wrong')
   await rule.fill(RULE)
   await btn(page, 'Run my rule').dblclick()
