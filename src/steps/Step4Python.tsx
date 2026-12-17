@@ -56,7 +56,7 @@ export function Step4Python({ work, python, next }: StepProps) {
     <>
       <CodeStrip step={4} />
       <SmallTree>
-        <p className="ask">{passed ? `It works: fib(5) is ${without[0]!.value}, in ${passed.five.length} calls.` : writing ? 'Now write your rule as Python.' : 'Your blocks, run as real Python.'}</p>
+        <p className="ask">{passed ? `It works: ${passed.five.length} calls instead of ${without.length}.` : writing ? 'Now write it in Python.' : 'Your blocks in Python.'}</p>
         <div className={writing ? 'write' : 'write alone'}>
           {writing && (
             <div>
@@ -117,12 +117,11 @@ export function Step4Python({ work, python, next }: StepProps) {
           )}
           {outcome && !outcome.pass && outcome.kind === 'not-loaded' && (
             <button type="button" onClick={useLessonRun}>
-              Carry on with the lesson’s own run
+              Use the lesson’s run
             </button>
           )}
           <div className="say beside" role="status">
-            {passed && `Without the cache it took ${without.length}.`}
-            {running && 'The first run can take a few seconds while Python loads.'}
+            {running && 'Python is loading.'}
             {outcome && !outcome.pass && (
               <>
                 {outcome.message}
@@ -133,7 +132,6 @@ export function Step4Python({ work, python, next }: StepProps) {
         </div>
         {writing && !passed && <HintLadder hints={writeHints} state={hints} />}
       </SmallTree>
-      <footer className="strip">Runs in your browser. Nothing is sent anywhere.</footer>
     </>
   )
 }

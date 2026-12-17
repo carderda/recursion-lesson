@@ -49,8 +49,8 @@ export function Step5Replay({ work, next }: StepProps) {
             </>
           ) : (
             <>
-              <p className="ask">{work.run!.byLesson ? 'The lesson’s run' : 'Your run'}, next to no cache.</p>
-              <p className="say">Time is the number of calls so far. Space is open calls (started, not finished) plus saved answers.</p>
+              <p className="ask">{work.run!.byLesson ? 'The lesson’s run' : 'Your run'}, with and without a cache.</p>
+              <p className="say">Space is open calls plus saved answers.</p>
               {!replay.playing && (
                 <div className="acts">
                   <button type="button" className="go" onClick={replay.toggle}>

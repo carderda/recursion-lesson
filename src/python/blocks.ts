@@ -16,10 +16,10 @@ export const TRAY: BlockId[] = ['save', 'return', 'check', 'work']
 export type OrderProblem = 'late-check' | 'save-early' | 'return-early' | 'return-before-save'
 
 export const ORDER_MESSAGES: Record<OrderProblem, string> = {
-  'late-check': 'This works out the answer first and looks in the cache afterwards. By then the work is already done.',
-  'save-early': 'When this gets to saving, there’s no answer to save yet.',
-  'return-early': 'When this gets to returning, there’s no answer to return yet.',
-  'return-before-save': 'A function stops when it returns, so the answer never gets saved for next time.',
+  'late-check': 'This looks in the cache after the work is already done.',
+  'save-early': 'This saves before there’s an answer.',
+  'return-early': 'This returns before there’s an answer.',
+  'return-before-save': 'fib stops when it returns, so the answer never gets saved.',
 }
 
 /** Reads the blocks top to bottom, the way Python would, and stops at the first problem. null means the order works. */

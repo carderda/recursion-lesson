@@ -41,7 +41,7 @@ for (let i = 0; i < 6000; i++) {
 }
 const name = (r: Step[]) => r.map((s) => `${s.when} ${s.do}${s.named ? '!' : ''}`).join(' / ')
 
-interface One { works: number; saved: boolean; value: number | null; broke: boolean }
+interface One { works: number; saved: boolean; looked: boolean; value: number | null; broke: boolean }
 interface Real { value: number | null; count: number; fresh: One; again: One }
 const REAL = `
 import json
@@ -52,13 +52,15 @@ def _one(source, filled):
     cache = space["cache"]
     if filled: cache[5] = 1
     class Seen(dict):
-        saved = False
+        saved = looked = False
+        def __contains__(self, k): Seen.looked = True; return super().__contains__(k)
+        def __getitem__(self, k): Seen.looked = True; return super().__getitem__(k)
         def __setitem__(self, k, v): Seen.saved = True; super().__setitem__(k, v)
     space["cache"] = Seen(cache)
     space["fib"] = lambda n: works.append(n) or 1
     try: value, broke = real(5), False
     except Exception: value, broke = None, True
-    return {"works": len(works) / 2, "saved": Seen.saved, "value": value, "broke": broke}
+    return {"works": len(works) / 2, "saved": Seen.saved, "looked": Seen.looked, "value": value, "broke": broke}
 def _all(sources):
     out = []
     for s in json.loads(sources):
@@ -109,8 +111,9 @@ describe('[RL-M3-05] the learner’s own rule', () => {
         'no-return-when-missing': fresh.value === null && !fresh.broke && has('return'),
         'no-return': fresh.value === null && !has('return'),
         'no-return-when-saved': again.value === null,
-        'no-check': again.works > 0,
-        'late-check': again.works > 0 && asks,
+        'no-check': again.works > 0 && again.saved && !again.looked,
+        'no-cache': again.works > 0 && !again.saved && !again.looked,
+        'late-check': again.works > 0 && again.looked,
         'works-anyway': again.works > 0 && asks,
         'return-before-save': !fresh.saved && fresh.value !== null && has('save'),
         'no-save': !fresh.saved && asks,
@@ -121,7 +124,7 @@ describe('[RL-M3-05] the learner’s own rule', () => {
       seen.add(problem)
       expect(truth[problem], `${name(r)}: ${problem}`).toBe(true)
     })
-    expect(seen.size).toBe(15)
+    expect(seen.size).toBe(16)
   })
   it('[RL-M3-05] a complete rule passes however the lines are split', () => {
     for (const good of [
@@ -144,8 +147,10 @@ describe('[RL-M3-05] the learner’s own rule', () => {
     }
     expect(say('+return', 'work', 'return')).toBe(`${RULE_MESSAGES['no-save']} fib(5) still takes 15 calls.`)
     expect(say('work', 'save', 'return')).toBe(`${RULE_MESSAGES['no-check']} fib(5) still takes 15 calls.`)
+    // fib(x) = fib(x-1) + fib(x-2) / fib(1) = 1 / build a dictionary / new answers get added to it
+    expect(say('work', 'nothing', 'nothing', 'save')).toBe(RULE_MESSAGES['no-check'])
     expect(say('+return', 'work', 'return', 'save')).toContain('stops when it returns')
-    expect(say('work', 'save', '+return', 'return')).toContain('By then the work is already done')
+    expect(say('work', 'save', '+return', 'return')).toContain('after the work is already done')
     expect(say('+return', 'work', 'save')).toBe(RULE_MESSAGES['no-return-when-missing'])
     expect(say('+return')).toBe(RULE_MESSAGES['no-work'])
     expect(say('look', 'work', 'save', 'return')).toContain(RULE_MESSAGES['look-only'])
@@ -157,15 +162,15 @@ describe('[RL-M3-05] the learner’s own rule', () => {
     expect(say('+return', 'first', 'add', 'save', 'return')).toBe(RULE_MESSAGES.half)
     // ans = fib(n-1) + fib(n-2) / cache[n] = fib(n-1) + fib(n-2)
     expect(say('+return', 'work', 'work save', 'return')).toContain(`${RULE_MESSAGES['work-twice']} fib(5) now takes`)
-    expect(say('reset', '+return', 'work', 'save', 'return')).toContain('“line 1” would make a new, empty cache')
-    expect(say('+return', 'other', 'save', 'return')).toContain('“line 2” does something else')
-    expect(say('+return', 'unclear', 'work', 'save', 'return')).toContain('“line 2” isn’t clear yet')
-    expect(say('nothing')).toContain('what happens first')
+    expect(say('reset', '+return', 'work', 'save', 'return')).toContain('“line 1” would start a new cache')
+    expect(say('+return', 'other', 'save', 'return')).toContain('“line 2” isn’t fib(n-1)')
+    expect(say('+return', 'unclear', 'work', 'save', 'return')).toContain('“line 2” isn’t clear')
+    expect(say('nothing')).toContain('do first')
     expect(new Set(Object.values(RULE_MESSAGES)).size).toBe(Object.keys(RULE_MESSAGES).length)
   })
   it('[RL-M3-05] the reading says when each step happens', () => {
-    expect(readingOf(lines('+return')[0]!)).toBe('if it’s in the cache: gives the answer back')
-    expect(readingOf(lines('-work -save return')[0]!)).toBe('if it’s not in the cache: works out fib(n-1) + fib(n-2), then saves the answer; gives the answer back')
+    expect(readingOf(lines('+return')[0]!)).toBe('if saved: gives it back')
+    expect(readingOf(lines('-work -save return')[0]!)).toBe('if not saved: works it out, then saves it; gives it back')
   })
   it('[RL-M3-05] blank lines don’t count, and indents are kept', () => expect(linesOf('a \n\n   \n  b ')).toEqual(['a', '  b']))
 })

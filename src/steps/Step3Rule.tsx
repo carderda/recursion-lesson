@@ -30,6 +30,7 @@ export function Step3Rule(props: StepProps) {
   const said = useRef<HTMLDivElement>(null)
   const tooLong = linesOf(text).length > MAX_LINES
   const passed = read?.verdict.pass ? read.verdict : null
+  const reading = read && !passed ? read.lines.filter((l) => l.steps.some((s) => s.do !== 'nothing')) : []
   // On a phone the message can land below the screen.
   useEffect(() => {
     if (read || down) said.current?.scrollIntoView({ block: 'nearest' })
@@ -55,9 +56,9 @@ export function Step3Rule(props: StepProps) {
       <CodeStrip step={3} />
       <SmallTree lit={passed ? undefined : hints.lit?.calls}>
         <label className="ask" htmlFor="rule">
-          {passed ? `Your rule works: fib(5) takes ${passed.count} calls instead of ${without}.` : 'Write a rule for fib, so it never works out the same answer twice.'}
+          {passed ? `Your rule works: ${passed.count} calls instead of ${without}.` : 'Write a rule so fib never works out the same answer twice.'}
         </label>
-        <div className="own">
+        <div className={reading.length ? 'own read' : 'own'}>
           <textarea
             id="rule"
             className="words"
@@ -65,26 +66,22 @@ export function Step3Rule(props: StepProps) {
             maxLength={MAX_RULE}
             value={text}
             readOnly={waiting || !!passed}
-            placeholder="Write it however you’d jot it down for yourself. One step per line."
+            placeholder="In your own words, one step per line"
             onChange={(e) => setText(e.target.value)}
           />
-          <div className="reading" role="status">
-            {read ? (
-              <>
-                <p className="quiet">{written(read.lines) === linesOf(text).join('\n') ? 'How Claude read it' : 'How Claude read your last try'}</p>
-                <ol>
-                  {read.lines.map((l, i) => (
-                    <li key={i} className={isUnclear(l) ? 'unclear' : ''}>
-                      <q>{l.text.trim()}</q>
-                      <span>{readingOf(l)}</span>
-                    </li>
-                  ))}
-                </ol>
-              </>
-            ) : (
-              <p className="quiet">Claude, an AI, says what each line does. It won’t fix your rule. Then your rule runs, just as you wrote it. This site doesn’t keep it.</p>
-            )}
-          </div>
+          {reading.length > 0 && (
+            <div className="reading">
+              <p className="quiet">How Claude read it</p>
+              <ol>
+                {reading.map((l, i) => (
+                  <li key={i} className={isUnclear(l) ? 'unclear' : ''}>
+                    <q>{l.text.trim()}</q>
+                    <span>{readingOf(l)}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
         </div>
         <div className="acts">
           {passed ? (
@@ -102,12 +99,12 @@ export function Step3Rule(props: StepProps) {
             </button>
           )}
           <div ref={said} className="say beside" role="status">
-            {tooLong ? `Try to keep it to ${MAX_LINES} lines.` : down ? 'Claude can’t read it right now. Try again in a minute, or use blocks.' : read && !read.verdict.pass && !waiting && text.trim() ? read.verdict.message : ''}
+            {tooLong ? `${MAX_LINES} lines at most.` : down ? 'Claude can’t read it right now. Try again, or use blocks.' : read && !read.verdict.pass && !waiting && text.trim() ? read.verdict.message : ''}
           </div>
         </div>
         {!passed && <HintLadder hints={ruleHints} state={hints} />}
       </SmallTree>
-      <footer className="strip">fib(0) and fib(1) are still answered first, before your rule.</footer>
+      <footer className="strip">fib(0) and fib(1) are already handled.</footer>
     </>
   )
 }

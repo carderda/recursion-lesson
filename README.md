@@ -22,7 +22,7 @@ It's for someone who can already write loops and ifs in Python.
 
 Claude reads what you write in two places. It never decides whether you're right.
 
-- **Step 3, your rule:** Claude says what each line does and when, such as "if it's in the cache: gives the answer back" or "not clear yet". It's told to keep mistakes and never add a step. You see how each line was read, and can reword it.
+- **Step 3, your rule:** Claude says what each line does and when, such as "if saved: gives it back" or "not clear". It's told to keep mistakes and never add a step. You see how each line was read, and can reword it.
 - **Step 7, in your own words:** Claude says which of three ideas are in your sentence: repeated work, saved answers, fewer calls.
 
 Every message you read is pre-written and picked by code. Claude doesn't write questions, hints or feedback. If it can't be reached in 8 seconds, step 3 offers the blocks and step 7 uses a simple word check. The site doesn't store what you write.

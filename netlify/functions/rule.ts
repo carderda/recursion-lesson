@@ -3,7 +3,7 @@
 import { areSteps, DOES, linesOf, MAX_LINES, MAX_RULE, WHENS, type ReadLine } from '../../src/rule/rule'
 import { ask, logFailure, textFrom, type Create } from '../claude'
 
-const SYSTEM = `A beginner is writing pseudocode for what a function fib(n) should do each time it is called, using a dictionary called "cache" that already exists and starts empty. Their notes can take any form: prose, shorthand, half-code, bad spelling. n is the number passed in. Another program will run their notes exactly as you read them, so that they can see what their own idea does.
+const SYSTEM = `A beginner is writing pseudocode for what a function fib(n) should do each time it is called, using a dictionary called "cache" that already exists and starts empty. They may call the cache or n by other names. Their notes can take any form: prose, shorthand, half-code, bad spelling. n is the number passed in. Another program will run their notes exactly as you read them, so that they can see what their own idea does.
 
 For each numbered line, list the steps that line says to do, in the order it says them. A line can have several steps. Each step has three parts.
 
@@ -14,9 +14,9 @@ For each numbered line, list the steps that line says to do, in the order it say
 - first: only calls fib(n-1). second: only calls fib(n-2). add: adds those two results. Use these when the sum is spread over several lines.
 - save: puts the answer for n in the cache.
 - return: gives the answer back, from a variable or from the cache. "Use that" or "just use the saved one" counts.
-- reset: makes a new empty cache, like "cache = {}". If it is clearly outside fib, above a line like "def fib(n):", it is nothing.
-- other: clearly says to do something, but none of the above. Different arithmetic, fib of some other number, saving or returning something that isn't the answer, a loop that builds up from the bottom.
-- nothing: no step: a heading, a reason or goal, "else:" alone, "def fib(n):", or the fib(0) and fib(1) cases, which are already handled.
+- reset: code that makes a new empty cache, like "cache = {}". Saying in words that there is a dictionary, or to set one up, is nothing. So is code clearly outside fib, above a line like "def fib(n):".
+- other: works out, saves or returns something that isn't fib(n-1) + fib(n-2). Different arithmetic, fib of some other number, saving or returning n itself, a loop that builds up from the bottom.
+- nothing: no step, or one that changes nothing about what fib works out, saves or gives back: a heading, setting up the dictionary in words, what the dictionary starts with, printing, a reason or goal, "else:" alone, "def fib(n):", or the fib(0) and fib(1) cases, which are already handled.
 - unclear: you can't tell what fib should do there.
 
 "when" is when that step happens:

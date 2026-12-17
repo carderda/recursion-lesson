@@ -13,21 +13,21 @@ export type When = (typeof WHENS)[number]
 /** Everything a line can be read as, in the words the learner sees. */
 export const READ_AS = {
   look: 'looks in the cache',
-  get: 'takes the saved answer',
-  work: 'works out fib(n-1) + fib(n-2)',
+  get: 'gets the saved answer',
+  work: 'works it out',
   first: 'works out fib(n-1)',
   second: 'works out fib(n-2)',
-  add: 'adds the two together',
-  save: 'saves the answer',
-  return: 'gives the answer back',
+  add: 'adds them',
+  save: 'saves it',
+  return: 'gives it back',
   reset: 'makes a new cache',
-  other: 'does something else',
+  other: 'not fib(n-1) + fib(n-2)',
   nothing: 'no step here',
-  unclear: 'not clear yet',
+  unclear: 'not clear',
 }
 export type Does = keyof typeof READ_AS
 export const DOES = Object.keys(READ_AS) as Does[]
-const ONLY_WHEN: Record<When, string> = { always: '', saved: 'if it’s in the cache: ', missing: 'if it’s not in the cache: ', else: 'otherwise: ' }
+const ONLY_WHEN: Record<When, string> = { always: '', saved: 'if saved: ', missing: 'if not saved: ', else: 'otherwise: ' }
 
 export interface Step {
   when: When
@@ -46,7 +46,7 @@ export const areSteps = (x: unknown): x is Step[] => Array.isArray(x) && x.lengt
 /** The lines as written, indents included. Blank ones don't count. */
 export const linesOf = (text: string) => text.split('\n').map((l) => l.trimEnd()).filter(Boolean)
 
-/** One line's reading: "if it's in the cache: gives the answer back". */
+/** One line's reading: "if saved: gives it back". */
 export const readingOf = ({ steps }: ReadLine) => steps.map((s, i) => (i && steps[i - 1]!.when === s.when ? ', then ' : i ? '; ' : '') + (i && steps[i - 1]!.when === s.when ? '' : ONLY_WHEN[s.when]) + READ_AS[s.do]).join('')
 
 type Event = Does | 'ask'
@@ -108,18 +108,19 @@ export function runRule(steps: Step[], n: number): { value: number | null; count
 
 export const RULE_MESSAGES = {
   ...ORDER_MESSAGES,
-  'look-only': 'This looks in the cache, but doesn’t say what to do when the answer is there.',
-  'no-work': 'The cache starts out empty. Nothing here says how to get an answer the first time.',
+  'look-only': 'What should happen when the answer is in the cache?',
+  'no-work': 'The cache starts empty. How does fib get an answer the first time?',
   'no-work-when-missing': 'When the answer isn’t in the cache, this never works it out.',
-  half: 'This only has part of the answer. fib(n) is fib(n-1) and fib(n-2), added together.',
-  'get-early': 'The first time fib runs, the cache is empty, so there’s no saved answer to use.',
-  'no-check': 'This never gets to looking in the cache, so fib can’t tell when it already has an answer.',
-  'works-anyway': 'Even when the answer is already in the cache, this works it out again.',
-  'no-save': 'This looks in the cache, but a new answer never gets put there.',
-  'no-return': 'This never gives its answer back to the call that asked.',
-  'no-return-when-missing': 'When the answer isn’t in the cache yet, this never gives one back.',
-  'no-return-when-saved': 'When the answer is already in the cache, this never gives it back.',
-  'unset-when-saved': 'When the answer is already in the cache, nothing has set the variable this uses.',
+  half: 'That’s only part of the answer. fib(n) is fib(n-1) + fib(n-2).',
+  'get-early': 'The first time, the cache is empty.',
+  'no-check': 'This saves answers, but never looks one up.',
+  'no-cache': 'This never uses the cache.',
+  'works-anyway': 'This works the answer out even when it’s in the cache.',
+  'no-save': 'New answers never get put in the cache.',
+  'no-return': 'This never gives the answer back.',
+  'no-return-when-missing': 'When the answer isn’t in the cache, this never gives one back.',
+  'no-return-when-saved': 'When the answer is in the cache, this never gives it back.',
+  'unset-when-saved': 'When the answer is in the cache, this uses a variable that was never set.',
   'work-twice': 'This works the answer out more than once.',
 }
 export type RuleProblem = keyof typeof RULE_MESSAGES
@@ -142,11 +143,11 @@ export function ruleProblem(steps: Step[]): RuleProblem {
 
   const again = follow(steps, new Map([[5, 1]]), 5, () => 1)
   const firstWork = again.log.findIndex(isWork)
-  const asked = again.log.indexOf('ask')
+  const asked = again.log.findIndex((e) => e === 'ask' || e === 'get')
   if (fresh.end === 'nothing-returned' && has('return')) return 'no-return-when-missing'
   if (firstWork >= 0 && (asked < 0 || asked > firstWork)) {
     if (asked > firstWork) return 'late-check'
-    return again.log.includes('look') ? 'look-only' : 'no-check'
+    return again.log.includes('look') ? 'look-only' : again.log.includes('save') ? 'no-check' : 'no-cache'
   }
   if (fresh.end === 'nothing-returned') return 'no-return'
   if (firstWork >= 0) return 'works-anyway'
@@ -165,11 +166,11 @@ export function judgeRule(lines: ReadLine[]): Verdict {
     return text && `“${text.length > 60 ? `${text.slice(0, 60)}…` : text}”`
   }
   const [unclear, other, reset] = [quote('unclear'), quote('other'), quote('reset')]
-  if (unclear) return fail(`${unclear} isn’t clear yet. What exactly should fib do there?`)
-  if (other) return fail(`${other} does something else. fib(n) is fib(n-1) + fib(n-2), and that whole answer is the one to keep and give back.`)
-  if (reset) return fail(`${reset} would make a new, empty cache every time fib is called. You already have one to use.`)
+  if (unclear) return fail(`${unclear} isn’t clear. What should fib do there?`)
+  if (other) return fail(`${other} isn’t fib(n-1) + fib(n-2).`)
+  if (reset) return fail(`${reset} would start a new cache on every call.`)
   const steps = lines.flatMap((l) => l.steps).filter((s) => s.do !== 'nothing')
-  if (!steps.length) return fail('This doesn’t say what fib should do yet. When fib(3) is called, what happens first?')
+  if (!steps.length) return fail('What should fib do first?')
   const { value, count } = runRule(steps, 5)
   const best = runFib(5, true)
   if (value === best[0]!.value && count === best.length) return { pass: true, count }

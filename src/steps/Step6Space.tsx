@@ -58,7 +58,7 @@ export function Step6Space({ work, next }: StepProps) {
         unit={8}
         note={
           <>
-            <p role="status">{p === q ? `The same: space peaks at ${p} both times. The cache saves time here, not space.` : `Space peaks at ${p} without a cache, and ${q} with yours.`}</p>
+            <p role="status">{p === q ? `The same: ${p} both times. The cache saves time here, not space.` : `Space peaks at ${p} without a cache, and ${q} with yours.`}</p>
             <button type="button" className="go" onClick={() => next()}>
               Last step
             </button>
@@ -70,7 +70,7 @@ export function Step6Space({ work, next }: StepProps) {
             <b>Without cache: space {a.space}</b> {a.open} open: {names}
           </p>
           <p>
-            <b>With cache: {b ? `space ${b.space}` : `done at call ${mine.length}`}</b> {b ? `${b.open} open + ${b.saved} saved` : `${without.length - mine.length} calls never had to run`}
+            <b>With cache: {b ? `space ${b.space}` : `done at call ${mine.length}`}</b> {b ? `${b.open} open + ${b.saved} saved` : `${without.length - mine.length} calls skipped`}
           </p>
         </div>
       </ReplayGraph>
