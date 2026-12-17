@@ -1,8 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { askForFeedback } from '../../src/feedback/client'
-import { feedbackFor, MAX_LENGTH, wordCheck, type Feedback } from '../../src/feedback/ideas'
-import { config, handle, TIMEOUT } from './feedback'
+import { askForFeedback } from '../src/feedback/client'
+import { feedbackFor, MAX_LENGTH, wordCheck, type Feedback } from '../src/feedback/ideas'
+import { config, handle, TIMEOUT } from './functions/feedback'
 
 const post = (body: unknown) => new Request('http://x/api/feedback', { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body) })
 const says = (ideas: object) => vi.fn(async () => ({ stop_reason: 'end_turn' as const, content: [{ type: 'text', text: JSON.stringify(ideas) }] as Anthropic.ContentBlock[] }))
